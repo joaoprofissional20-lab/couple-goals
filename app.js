@@ -272,6 +272,26 @@
       porcao: { peso: 260, kcal: 340, p: 22, h: 20, gord: 18 } }
   ];
   RECEITAS.push(...RECEITAS_EBOOK);
+
+  // Divisão de treino: Empurrar / Pernas / Puxar / Muay Thai / Corpo inteiro / Corrida / Descanso.
+  const ex = (nome, series, reps) => ({ nome, series: String(series), reps, carga: '' });
+  const PLANO_PADRAO = {
+    splits: ['Empurrar', 'Pernas', 'Puxar', 'Muay Thai', 'Corpo inteiro', 'Corrida', 'Descanso'],
+    exercicios: [
+      [ex('Supino com barra', 4, '6-8'), ex('Desenvolvimento de ombros com halteres', 3, '8-10'), ex('Supino inclinado com halteres', 3, '10-12'), ex('Elevações laterais', 3, '12-15'), ex('Extensão de tríceps na polia', 3, '10-12')],
+      [ex('Agachamento com barra', 4, '6-8'), ex('Peso morto romeno', 3, '8-10'), ex('Afundos com halteres (por perna)', 3, '10'), ex('Extensão de pernas', 3, '12-15'), ex('Curl de isquiotibiais deitado', 3, '10-12'), ex('Elevação de gémeos', 4, '12-15')],
+      [ex('Puxada na polia ou barra fixa', 4, '6-10'), ex('Remada curvada com barra', 4, '8'), ex('Remada unilateral com halter (por lado)', 3, '10'), ex('Face pull', 3, '12-15'), ex('Curl de bíceps com halteres', 3, '10-12')],
+      [],
+      [ex('Supino com halteres', 3, '10'), ex('Remada sentada na polia', 3, '10-12'), ex('Prensa de pernas', 3, '12'), ex('Puxada frontal', 3, '10-12'), ex('Prancha (segundos)', 3, '30-45')],
+      [],
+      []
+    ]
+  };
+  const DESCRICOES_SPLIT = {
+    'Muay Thai': 'Aula de Muay Thai. Sem pesos.',
+    'Corrida': 'Corrida leve de 30 a 40 minutos, ou 6 × (1 min rápido + 1 min leve).',
+    'Descanso': 'Dia de descanso e recuperação.'
+  };
   // Valores aproximados por 100 g. Confirma sempre no rótulo.
   const ALIMENTOS_BASE = [
     { id: 'arroz', nome: 'Arroz cozido', kcal: 130, p: 2.7, h: 28, g: 0.3 },
@@ -683,33 +703,56 @@
       }).join('')}`;
   }
 
+  // Plano-padrão do treino (usado enquanto não guardares um plano próprio).
+  const semanaDe = (iso) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - diaIdx(iso)); return d.toLocaleDateString('en-CA'); };
+  const nomeSplit = (i) => (dados.splits && dados.splits[i]) || PLANO_PADRAO.splits[i];
+  const temPlano = () => Object.keys(dados.plano || {}).length > 0;
+  const exerciciosDe = (i) => (temPlano() ? (dados.plano[i] || []) : PLANO_PADRAO.exercicios[i]);
+  // Dia da semana cujo plano se aplica (com a troca desta semana, se existir).
+  const idxPlano = (idx, iso) => { const m = (dados.trocas || {})[semanaDe(iso)] || {}; return m[idx] !== undefined ? Number(m[idx]) : idx; };
+
   function vTreino() {
     const idx = diaIdx(dataSel);
-    const exercicios = dados.plano[idx] || [];
+    const origem = idxPlano(idx, dataSel);
+    const nome = nomeSplit(origem);
+    const exercicios = exerciciosDe(origem);
     const feito = dados.feitos[dataSel];
+    const marcados = (dados.checks || {})[dataSel] || {};
+    const trocas = (dados.trocas || {})[semanaDe(dataSel)] || {};
     const recentes = Object.keys(dados.feitos).sort().reverse().slice(0, 7);
     return `
       ${faixaSemana()}
       <div class="row"><label>Data <input type="date" data-date value="${dataSel}"></label>
         <span class="pill">${DIAS[idx]}</span></div>
       <section class="card">
-        <h2>Treino de ${DIAS[idx].toLowerCase()}</h2>
+        <h2>${esc(nome)}</h2>
+        ${origem !== idx ? `<p class="muted">Esta semana, ${DIAS[idx].toLowerCase()} segue o plano de ${DIAS[origem].toLowerCase()}.</p>` : ''}
         ${exercicios.length
-          ? `<ul class="lista">${exercicios.map((e) => `<li><b>${esc(e.nome)}</b>
-              <span>${esc(e.series)}×${esc(e.reps)}${e.carga ? ' · ' + esc(e.carga) : ''}</span></li>`).join('')}</ul>`
-          : '<p class="muted">Sem treino planeado para este dia. Edita o plano abaixo.</p>'}
+          ? `<ul class="lista checklist">${exercicios.map((e, i) => `<li><label>
+              <input type="checkbox" data-ex="${i}" ${marcados[i] ? 'checked' : ''}>
+              <span><b>${esc(e.nome)}</b> <small>${esc(e.series)}×${esc(e.reps)}${e.carga ? ' · ' + esc(e.carga) : ''}</small></span></label></li>`).join('')}</ul>`
+          : `<p class="muted">${esc(DESCRICOES_SPLIT[nome] || 'Sem exercícios planeados para este dia.')}</p>`}
         ${feito
           ? `<p class="ok">✓ Treino feito${feito.notas ? ' · ' + esc(feito.notas) : ''}</p>
              <button class="ghost" data-action="desmarcar-treino">Desmarcar</button>`
           : `<form data-form="feito" class="row"><input name="notas" placeholder="Notas (opcional)">
              <button>Marcar treino feito</button></form>`}
       </section>
+      <section class="card"><h2>Trocar dias desta semana</h2>
+        <form data-form="trocar" class="row">
+          <label>Dia <select name="a">${DIAS.map((d, i) => `<option value="${i}" ${i === idx ? 'selected' : ''}>${d}</option>`).join('')}</select></label>
+          <label>com <select name="b">${DIAS.map((d, i) => `<option value="${i}" ${i === (idx + 1) % 7 ? 'selected' : ''}>${d}</option>`).join('')}</select></label>
+          <button>Trocar</button>
+        </form>
+        ${Object.keys(trocas).length ? '<button class="ghost" data-action="repor-trocas">Repor plano normal desta semana</button>' : ''}
+      </section>
       ${recentes.length ? `<section class="card"><h2>Últimos treinos feitos</h2>
         <ul class="lista">${recentes.map((d) => `<li><span>${d}</span><span>✓</span></li>`).join('')}</ul></section>` : ''}
       <details class="card"><summary><b>Editar plano semanal</b></summary>
         <form data-form="plano">
           ${DIAS.map((d, i) => `<label class="dia">${d}
-            <textarea name="d${i}" rows="3" placeholder="Exercício; séries; reps; carga">${esc((dados.plano[i] || [])
+            <input name="s${i}" value="${esc(nomeSplit(i))}" placeholder="Nome do treino">
+            <textarea name="d${i}" rows="3" placeholder="Exercício; séries; reps; carga">${esc(exerciciosDe(i)
               .map((e) => [e.nome, e.series, e.reps, e.carga].join('; ')).join('\n'))}</textarea></label>`).join('')}
           <button>Guardar plano</button>
         </form>
@@ -897,6 +940,7 @@
       return render();
     }
     if (a === 'desmarcar-treino') { delete dados.feitos[dataSel]; return mudar(); }
+    if (a === 'repor-trocas') { if (dados.trocas) delete dados.trocas[semanaDe(dataSel)]; return mudar(); }
     if (a === 'rem-comida') {
       const lista = dados.refeicoes[dataSel] && dados.refeicoes[dataSel][b.dataset.refeicao];
       if (lista) lista.splice(Number(b.dataset.i), 1);
@@ -911,6 +955,19 @@
     const t = e.target;
     if (t.matches('[data-filtro]')) return onFiltro(e);
     if (t.matches('[data-date]')) { dataSel = t.value || hoje(); return render(); }
+    if (t.matches('[data-ex]')) {
+      dados.checks = dados.checks || {};
+      const m = { ...(dados.checks[dataSel] || {}) };
+      m[t.dataset.ex] = t.checked;
+      dados.checks[dataSel] = m;
+      const total = exerciciosDe(idxPlano(diaIdx(dataSel), dataSel)).length;
+      const feitos = Object.values(m).filter(Boolean).length;
+      if (total && feitos === total && !dados.feitos[dataSel]) {
+        dados.feitos[dataSel] = { notas: '', feitoEm: new Date().toISOString(), auto: true };
+      }
+      if (!t.checked && dados.feitos[dataSel] && dados.feitos[dataSel].auto) delete dados.feitos[dataSel];
+      return mudar();
+    }
     if (t.matches('[data-check]')) {
       const c = partilhado.compras[Number(t.dataset.check)];
       if (c) { c.feito = t.checked; mudarPartilhado(); }
@@ -934,7 +991,9 @@
 
     if (tipo === 'plano') {
       const plano = {};
+      const splits = {};
       for (let i = 0; i < 7; i++) {
+        splits[i] = String(fd.get('s' + i) || '').trim() || PLANO_PADRAO.splits[i];
         plano[i] = String(fd.get('d' + i) || '').split('\n').map((l) => l.trim()).filter(Boolean)
           .map((l) => {
             const [nome = '', series = '', reps = '', carga = ''] = l.split(';').map((s) => s.trim());
@@ -942,8 +1001,26 @@
           }).filter((x) => x.nome);
       }
       dados.plano = plano;
+      dados.splits = splits;
       mudar();
       return toast('Plano guardado.');
+    }
+
+    if (tipo === 'trocar') {
+      const a = String(fd.get('a'));
+      const b = String(fd.get('b'));
+      if (a === b) return toast('Escolhe dois dias diferentes.');
+      const sem = semanaDe(dataSel);
+      dados.trocas = dados.trocas || {};
+      const m = { ...(dados.trocas[sem] || {}) };
+      for (const k of Object.keys(m)) {
+        if (k === a || k === b || String(m[k]) === a || String(m[k]) === b) delete m[k];
+      }
+      m[a] = Number(b);
+      m[b] = Number(a);
+      dados.trocas[sem] = m;
+      mudar();
+      return toast('Dias trocados nesta semana.');
     }
 
     if (tipo === 'feito') {
