@@ -448,7 +448,14 @@
     const promos = partilhado.promocoes
       .map((p, i) => ({ ...p, i }))
       .filter((p) => !p.validade || p.validade >= hojeIso);
-    return `<section class="card"><h2>Promoções</h2>
+    return `<section class="card"><h2>Lojas online</h2>
+      <div class="stack">
+        <a class="botao-link" href="https://www.continente.pt" target="_blank" rel="noopener">Continente</a>
+        <a class="botao-link" href="https://www.pingodoce.pt" target="_blank" rel="noopener">Pingo Doce</a>
+        <a class="botao-link" href="https://www.auchan.pt" target="_blank" rel="noopener">Auchan</a>
+      </div>
+    </section>
+    <section class="card"><h2>Promoções</h2>
       <form data-form="promocao" class="stack">
         <select name="loja">${LOJAS.map((l) => `<option>${esc(l)}</option>`).join('')}</select>
         <input name="produto" placeholder="Produto" required>

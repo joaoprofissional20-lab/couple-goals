@@ -161,6 +161,11 @@ button.big { display: block; width: 100%; margin: 10px 0; padding: 18px; font-si
   transition: width .7s cubic-bezier(.2, .8, .2, 1);
 }
 
+.botao-link {
+  display: block; text-align: center; text-decoration: none; box-sizing: border-box;
+  padding: 12px 22px; border-radius: 999px; font-weight: 700;
+  background: transparent; color: var(--primary); border: 1.5px solid var(--primary);
+}
 .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
 .dia { display: grid; gap: 6px; margin: 12px 0; font-weight: 700; color: var(--ink); }
 .dia textarea { font-weight: 400; }
