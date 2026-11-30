@@ -571,28 +571,62 @@
       </div></section>`;
   }
 
-  // ---------- Dados (Firestore ou browser) ----------
-  function abrirEspaco(nome) {
-    espaco = nome;
-    localStorage.setItem('espaco', nome);
-    if (unsub) { unsub(); unsub = null; }
-    if (db) {
-      unsub = db.collection('espacos').doc(nome).onSnapshot(
-        (doc) => { dados = { ...vazio(), ...(doc.exists ? doc.data() : {}) }; render(); },
-        () => toast('Sem ligação à base de dados.')
-      );
-    } else {
-      dados = { ...vazio(), ...JSON.parse(localStorage.getItem('dados:' + nome) || '{}') };
-      render();
+  // ---------- Dados (Cloudflare Worker + D1, com cópia no telemóvel) ----------
+  const API = '/api/dados/';
+  const pendentes = new Set(); // documentos alterados que ainda não chegaram ao servidor
+  const chaveLocal = (nome) => 'cache:' + nome;
+
+  async function lerRemoto(nome) {
+    try {
+      const r = await fetch(API + encodeURIComponent(nome), { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      localStorage.setItem(chaveLocal(nome), JSON.stringify(j));
+      return j;
+    } catch (e) {
+      return JSON.parse(localStorage.getItem(chaveLocal(nome)) || 'null');
     }
   }
 
-  function guardar() {
-    if (db) {
-      db.collection('espacos').doc(espaco).set(dados).catch(() => toast('Não consegui guardar. Verifica a ligação.'));
-    } else {
-      localStorage.setItem('dados:' + espaco, JSON.stringify(dados));
+  async function gravarRemoto(nome, conteudo) {
+    localStorage.setItem(chaveLocal(nome), JSON.stringify(conteudo));
+    try {
+      const r = await fetch(API + encodeURIComponent(nome), {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(conteudo)
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      pendentes.delete(nome);
+    } catch (e) {
+      pendentes.add(nome);
+      toast('Sem ligação. Guardado neste telemóvel; envio quando voltar a ligar.');
     }
+  }
+
+  // Puxa as alterações da outra pessoa. Só volta a desenhar o ecrã se algo mudou, para não perder o que estás a escrever.
+  async function atualizarTudo() {
+    if (!espaco) return;
+    const antes = JSON.stringify([dados, partilhado, agenda, contas]);
+    for (const nome of [...pendentes]) {
+      await gravarRemoto(nome, JSON.parse(localStorage.getItem(chaveLocal(nome)) || 'null'));
+    }
+    const chaveEspaco = 'espaco:' + espaco;
+    if (!pendentes.has(chaveEspaco)) { const d = await lerRemoto(chaveEspaco); if (d) dados = { ...vazio(), ...d }; }
+    if (!pendentes.has('compras')) { const c = await lerRemoto('compras'); if (c) partilhado = { ...vazioPartilhado(), ...c }; }
+    if (!pendentes.has('agenda')) { const a = await lerRemoto('agenda'); if (a) agenda = { eventos: [], ...a }; }
+    if (!pendentes.has('despesas')) { const x = await lerRemoto('despesas'); if (x) contas = { itens: [], acertos: [], ...x }; }
+    if (JSON.stringify([dados, partilhado, agenda, contas]) !== antes) render();
+  }
+
+  function abrirEspaco(nome) {
+    espaco = nome;
+    localStorage.setItem('espaco', nome);
+    dados = { ...vazio(), ...JSON.parse(localStorage.getItem(chaveLocal('espaco:' + nome)) || localStorage.getItem('dados:' + nome) || '{}') };
+    render();
+    atualizarTudo();
+  }
+
+  function guardar() {
+    gravarRemoto('espaco:' + espaco, dados);
   }
 
   function mudar() { guardar(); render(); }
@@ -603,43 +637,21 @@
   let partilhado = vazioPartilhado();
 
   function ligarPartilhado() {
-    if (db) {
-      db.collection('partilhado').doc(DOC_PARTILHADO).onSnapshot(
-        (doc) => { partilhado = { ...vazioPartilhado(), ...(doc.exists ? doc.data() : {}) }; render(); },
-        () => toast('Sem ligação às compras partilhadas.')
-      );
-    } else {
-      partilhado = { ...vazioPartilhado(), ...JSON.parse(localStorage.getItem('partilhado') || '{}') };
-    }
+    partilhado = { ...vazioPartilhado(), ...JSON.parse(localStorage.getItem(chaveLocal(DOC_PARTILHADO)) || localStorage.getItem('partilhado') || '{}') };
   }
 
   function mudarPartilhado() {
-    if (db) {
-      db.collection('partilhado').doc(DOC_PARTILHADO).set(partilhado).catch(() => toast('Não consegui guardar. Verifica a ligação.'));
-    } else {
-      localStorage.setItem('partilhado', JSON.stringify(partilhado));
-    }
+    gravarRemoto(DOC_PARTILHADO, partilhado);
     render();
   }
 
   // Dados partilhados (agenda e despesas): um documento por tipo, como as compras.
   function ligarDoc(nome, padrao, aplicar) {
-    if (db) {
-      db.collection('partilhado').doc(nome).onSnapshot(
-        (doc) => { aplicar({ ...padrao, ...(doc.exists ? doc.data() : {}) }); render(); },
-        () => toast('Sem ligação aos dados partilhados.')
-      );
-    } else {
-      aplicar({ ...padrao, ...JSON.parse(localStorage.getItem('partilhado:' + nome) || '{}') });
-    }
+    aplicar({ ...padrao, ...JSON.parse(localStorage.getItem(chaveLocal(nome)) || '{}') });
   }
 
   function gravarDoc(nome, conteudo) {
-    if (db) {
-      db.collection('partilhado').doc(nome).set(conteudo).catch(() => toast('Não consegui guardar. Verifica a ligação.'));
-    } else {
-      localStorage.setItem('partilhado:' + nome, JSON.stringify(conteudo));
-    }
+    gravarRemoto(nome, conteudo);
     render();
   }
 
@@ -1374,15 +1386,11 @@
   // ---------- Arranque ----------
   function init() {
     document.documentElement.dataset.tema = localStorage.getItem('tema') === 'escuro' ? 'escuro' : 'claro';
-    if (window.FIREBASE_CONFIG && window.firebase) {
-      firebase.initializeApp(window.FIREBASE_CONFIG);
-      db = firebase.firestore();
-      // Dados disponíveis offline: a app lê e escreve na cache local e sincroniza quando houver ligação
-      db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
-    }
     ligarPartilhado();
     ligarDoc('agenda', { eventos: [] }, (d) => { agenda = d; });
     ligarDoc('despesas', { itens: [], acertos: [] }, (d) => { contas = d; });
+    setInterval(atualizarTudo, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizarTudo(); });
     document.addEventListener('click', onClick);
     document.addEventListener('change', onChange);
     document.addEventListener('input', onFiltro);

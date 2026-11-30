@@ -1,0 +1,14 @@
+name = "couple-goals"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Ficheiros estáticos da app (a pasta do projeto)
+[assets]
+directory = "."
+binding = "ASSETS"
+
+# Base de dados D1 criada no Cloudflare. Substitui a linha abaixo pelo ID da base (ver painel: D1 → couple-goals).
+[[d1_databases]]
+binding = "DB"
+database_name = "couple-goals"
+database_id = "2b14e8a9-9c65-4098-9d12-941ab70b7eed"

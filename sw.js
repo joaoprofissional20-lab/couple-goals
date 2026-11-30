@@ -2,20 +2,17 @@
 // Núcleo da app (index, app.js, app.css): rede primeiro, cópia guardada se não houver ligação.
 // Restantes ficheiros da própria app: mostra logo a cópia guardada e atualiza em segundo plano.
 // Pedidos a outras origens (Firebase, fontes): só usam a cópia guardada, nunca são novamente guardados.
-const CACHE = 'couple-goals-v19';
+const CACHE = 'couple-goals-v20';
 const ARQUIVOS = [
   './',
   './index.html',
   './app.css',
   './app.js',
-  './firebase-config.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-512-maskable.png',
   './icons/apple-touch-icon.png',
-  'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
-  'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js'
 ];
 
 const SEM_LIGACAO = () => new Response('Sem ligação e sem cópia guardada.', {
