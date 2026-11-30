@@ -161,6 +161,9 @@ button.big { display: block; width: 100%; margin: 10px 0; padding: 18px; font-si
   transition: width .7s cubic-bezier(.2, .8, .2, 1);
 }
 
+[hidden] { display: none !important; }
+.passos { padding-left: 20px; margin: 4px 0 12px; }
+.passos li { margin: 8px 0; color: var(--ink); }
 .botao-link {
   display: block; text-align: center; text-decoration: none; box-sizing: border-box;
   padding: 12px 22px; border-radius: 999px; font-weight: 700;

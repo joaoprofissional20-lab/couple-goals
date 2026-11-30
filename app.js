@@ -6,6 +6,95 @@
   const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
   const REFEICOES = ['Pequeno-almoço', 'Almoço', 'Lanche', 'Jantar'];
   const LOJAS = ['Continente', 'Pingo Doce', 'Lidl', 'Minipreço', 'Aldi', 'Outra'];
+  const TIPOS_RECEITA = ['Pequeno-almoço', 'Almoço', 'Lanche', 'Jantar', 'Snack'];
+  const EQUIPS = ['Bimby', 'Airfryer', 'Fogão', 'Sem equipamento'];
+  // Receitas escritas de raiz. Macros por porção: valores aproximados, confirmar com os alimentos reais.
+  const RECEITAS = [
+    { id: 'panquecas-aveia', nome: 'Panquecas de aveia e banana', tipo: 'Pequeno-almoço', tempo: 15, equip: ['Bimby', 'Fogão'],
+      ingredientes: ['50 g de aveia', '1 banana madura', '1 ovo', '100 ml de bebida de aveia ou leite magro', 'Canela q.b.'],
+      passos: ['Bimby: tritura a aveia, a banana, o ovo e o leite, 20 segundos, velocidade 6.', 'Deixa repousar 5 minutos.', 'Cozinha colheres da massa numa frigideira antiaderente, 1 a 2 minutos de cada lado.'],
+      porcao: { peso: 180, kcal: 320, p: 16, h: 48, gord: 8 } },
+    { id: 'iogurte-frutos', nome: 'Iogurte grego com frutos vermelhos e granola', tipo: 'Pequeno-almoço', tempo: 5, equip: ['Sem equipamento'],
+      ingredientes: ['200 g de iogurte grego 0%', '100 g de frutos vermelhos', '30 g de granola sem açúcar'],
+      passos: ['Coloca o iogurte numa taça.', 'Junta os frutos e a granola por cima.'],
+      porcao: { peso: 280, kcal: 290, p: 20, h: 32, gord: 9 } },
+    { id: 'omelete-claras', nome: 'Omelete de claras com espinafres', tipo: 'Pequeno-almoço', tempo: 10, equip: ['Fogão'],
+      ingredientes: ['4 claras', '1 ovo inteiro', '60 g de espinafres', 'Sal e pimenta q.b.'],
+      passos: ['Refoga os espinafres 2 minutos.', 'Bate as claras e o ovo com sal e pimenta e junta à frigideira.', 'Cozinha em lume brando até firmar.'],
+      porcao: { peso: 200, kcal: 190, p: 24, h: 4, gord: 8 } },
+    { id: 'overnight-chia', nome: 'Overnight oats com chia', tipo: 'Pequeno-almoço', tempo: 5, equip: ['Sem equipamento'],
+      ingredientes: ['40 g de aveia', '1 colher de sopa de chia', '150 ml de bebida vegetal', '1/2 banana'],
+      passos: ['Mistura tudo num frasco.', 'Deixa repousar pelo menos 4 horas no frigorífico.'],
+      porcao: { peso: 250, kcal: 340, p: 14, h: 50, gord: 10 } },
+
+    { id: 'frango-arroz-brocolos', nome: 'Frango grelhado com arroz integral e brócolos', tipo: 'Almoço', tempo: 30, equip: ['Fogão', 'Airfryer'],
+      ingredientes: ['150 g de peito de frango', '80 g de arroz integral cozido', '150 g de brócolos', 'Azeite, limão e ervas q.b.'],
+      passos: ['Tempera o frango com limão, azeite e ervas.', 'Grelha 6 a 7 minutos de cada lado. Airfryer: 180 °C durante 14 minutos, a meio vira o frango.', 'Cozinha os brócolos a vapor 5 minutos e serve com o arroz.'],
+      porcao: { peso: 350, kcal: 520, p: 42, h: 55, gord: 12 } },
+    { id: 'salmao-forno', nome: 'Salmão no forno com batata e legumes', tipo: 'Almoço', tempo: 35, equip: ['Fogão', 'Airfryer'],
+      ingredientes: ['130 g de salmão', '150 g de batata', '100 g de courgete e pimento', 'Azeite, alho e ervas q.b.'],
+      passos: ['Corta a batata e os legumes e tempera com azeite e ervas.', 'Forno a 200 °C: 25 minutos com os legumes. Junta o salmão nos últimos 12 minutos.', 'Airfryer: 190 °C durante 15 minutos com a batata, depois junta o salmão e os legumes mais 10 minutos.'],
+      porcao: { peso: 380, kcal: 560, p: 38, h: 40, gord: 24 } },
+    { id: 'salada-atum-feijao', nome: 'Salada de atum com feijão e tomate', tipo: 'Almoço', tempo: 10, equip: ['Sem equipamento'],
+      ingredientes: ['1 lata de atum em água, escorrido', '100 g de feijão cozido', '2 tomates', 'Cebola roxa, azeite e vinagre q.b.'],
+      passos: ['Escorre o feijão e o atum.', 'Corta o tomate e a cebola e junta tudo.', 'Tempera com azeite e vinagre.'],
+      porcao: { peso: 320, kcal: 390, p: 32, h: 30, gord: 14 } },
+    { id: 'caril-grao', nome: 'Caril de grão com legumes', tipo: 'Almoço', tempo: 40, equip: ['Bimby'],
+      ingredientes: ['150 g de grão cozido', '1 cebola', '1 cenoura', '100 g de abóbora', '200 ml de leite de coco light', 'Caril em pó e alho q.b.'],
+      passos: ['Bimby: refoga a cebola e o alho 3 minutos, 100 °C, velocidade 1.', 'Junta os legumes cortados e o caril, 10 minutos, 100 °C, velocidade 1.', 'Acrescenta o grão e o leite de coco, 10 minutos, 100 °C, velocidade 1. Serve com arroz integral, se quiseres.'],
+      porcao: { peso: 400, kcal: 430, p: 18, h: 62, gord: 11 } },
+
+    { id: 'maca-amendoim', nome: 'Maçã com manteiga de amendoim', tipo: 'Lanche', tempo: 3, equip: ['Sem equipamento'],
+      ingredientes: ['1 maçã média', '1 colher de sopa de manteiga de amendoim natural'],
+      passos: ['Corta a maçã em fatias.', 'Serve com a manteiga de amendoim para barrar.'],
+      porcao: { peso: 170, kcal: 230, p: 6, h: 28, gord: 11 } },
+    { id: 'sandes-queijo', nome: 'Sandes de pão integral com queijo fresco e tomate', tipo: 'Lanche', tempo: 5, equip: ['Sem equipamento'],
+      ingredientes: ['2 fatias de pão integral', '60 g de queijo fresco magro', '1 tomate', 'Orégãos q.b.'],
+      passos: ['Barra o queijo no pão.', 'Junta o tomate em rodelas e os orégãos.'],
+      porcao: { peso: 150, kcal: 260, p: 14, h: 30, gord: 8 } },
+    { id: 'smoothie-cacau', nome: 'Smoothie de banana e cacau', tipo: 'Lanche', tempo: 5, equip: ['Bimby'],
+      ingredientes: ['1 banana', '200 ml de bebida de aveia', '1 colher de chá de cacau em pó', 'Gelo q.b.'],
+      passos: ['Bimby: junta tudo e tritura 30 segundos, velocidade 8.', 'Serve de imediato.'],
+      porcao: { peso: 350, kcal: 240, p: 6, h: 40, gord: 4 } },
+    { id: 'queijo-pepino', nome: 'Queijo fresco com pepino e hortelã', tipo: 'Lanche', tempo: 5, equip: ['Sem equipamento'],
+      ingredientes: ['150 g de queijo fresco magro', '1/2 pepino', 'Hortelã e pimenta q.b.'],
+      passos: ['Corta o pepino em tiras finas.', 'Mistura com o queijo e a hortelã picada.'],
+      porcao: { peso: 200, kcal: 170, p: 18, h: 6, gord: 8 } },
+
+    { id: 'sopa-legumes', nome: 'Sopa de legumes', tipo: 'Jantar', tempo: 30, equip: ['Bimby'],
+      ingredientes: ['1 cenoura', '1 courgete', '1 batata', '1 cebola', '500 ml de água', 'Sal e ervas q.b.'],
+      passos: ['Bimby: cebola 3 minutos, 100 °C, velocidade 4.', 'Junta os legumes cortados e a água, 20 minutos, 100 °C, velocidade 1.', 'Tritura 20 segundos, velocidade 6, e ajusta o sal.'],
+      porcao: { peso: 400, kcal: 180, p: 8, h: 28, gord: 4 } },
+    { id: 'tilapia-forno', nome: 'Tilápia no forno com legumes', tipo: 'Jantar', tempo: 30, equip: ['Fogão', 'Airfryer'],
+      ingredientes: ['150 g de tilápia', '150 g de legumes variados', 'Limão, alho e ervas q.b.', '1 colher de chá de azeite'],
+      passos: ['Tempera o peixe com limão, alho e ervas.', 'Forno a 200 °C: 20 minutos com os legumes.', 'Airfryer: 180 °C durante 12 minutos.'],
+      porcao: { peso: 380, kcal: 380, p: 36, h: 30, gord: 12 } },
+    { id: 'frango-airfryer', nome: 'Frango em tiras na airfryer com legumes', tipo: 'Jantar', tempo: 25, equip: ['Airfryer'],
+      ingredientes: ['150 g de peito de frango em tiras', '150 g de pimentos e cebola', 'Paprica, alho em pó e azeite q.b.'],
+      passos: ['Tempera o frango e os legumes com as especiarias e uma colher de chá de azeite.', 'Airfryer: 200 °C durante 15 minutos, agita o cesto a meio.'],
+      porcao: { peso: 350, kcal: 420, p: 40, h: 22, gord: 16 } },
+    { id: 'omelete-cogumelos', nome: 'Omelete de cogumelos com salada', tipo: 'Jantar', tempo: 15, equip: ['Fogão'],
+      ingredientes: ['2 ovos', '80 g de cogumelos', 'Salada de alface e tomate', 'Azeite e sal q.b.'],
+      passos: ['Salteia os cogumelos 4 minutos em azeite.', 'Bate os ovos com sal e junta à frigideira com os cogumelos.', 'Serve com a salada.'],
+      porcao: { peso: 300, kcal: 330, p: 22, h: 8, gord: 22 } },
+
+    { id: 'chips-grao', nome: 'Chips de grão-de-bico', tipo: 'Snack', tempo: 25, equip: ['Airfryer'],
+      ingredientes: ['100 g de grão cozido', '1 colher de chá de azeite', 'Paprica e sal q.b.'],
+      passos: ['Seca bem o grão com papel de cozinha.', 'Tempera com azeite, paprica e sal.', 'Airfryer: 200 °C durante 15 minutos, agita a meio.'],
+      porcao: { peso: 60, kcal: 230, p: 9, h: 30, gord: 7 } },
+    { id: 'bolachas-aveia', nome: 'Bolachas de aveia e banana', tipo: 'Snack', tempo: 20, equip: ['Airfryer'],
+      ingredientes: ['1 banana madura', '60 g de aveia', '1 colher de sopa de pasta de amendoim'],
+      passos: ['Amassa a banana e junta a aveia e a pasta de amendoim.', 'Molda 4 bolachas pequenas.', 'Airfryer: 160 °C durante 10 minutos.'],
+      porcao: { peso: 60, kcal: 180, p: 4, h: 28, gord: 6 } },
+    { id: 'pipocas-caseiras', nome: 'Pipocas de milho caseiras', tipo: 'Snack', tempo: 10, equip: ['Fogão'],
+      ingredientes: ['30 g de milho para pipocas', '1 colher de chá de azeite', 'Sal q.b.'],
+      passos: ['Aquece uma panela tapada com o azeite e o milho.', 'Abana a panela até parar de estalar e tempera com sal.'],
+      porcao: { peso: 30, kcal: 110, p: 3, h: 22, gord: 1.5 } },
+    { id: 'bolas-tamara', nome: 'Bolas de tâmara e amendoim', tipo: 'Snack', tempo: 10, equip: ['Bimby'],
+      ingredientes: ['6 tâmaras sem caroço', '30 g de amendoins', '20 g de aveia', '1 colher de chá de cacau'],
+      passos: ['Bimby: tritura tudo 20 segundos, velocidade 6.', 'Molda 2 bolas com as mãos húmidas e guarda no frigorífico.'],
+      porcao: { peso: 60, kcal: 250, p: 6, h: 32, gord: 11 } }
+  ];
   // Valores aproximados por 100 g. Confirma sempre no rótulo.
   const ALIMENTOS_BASE = [
     { id: 'arroz', nome: 'Arroz cozido', kcal: 130, p: 2.7, h: 28, g: 0.3 },
@@ -28,12 +117,18 @@
     plano: {}, feitos: {}, refeicoes: {}, alimentos: [], compras: [],
     objetivos: { kcal: 2200, p: 150, h: 250, g: 70, pesoAtual: '', pesoAlvo: '', objetivo: '' }
   });
-  const todosAlimentos = () => [...ALIMENTOS_BASE, ...dados.alimentos];
+  // Cada receita entra como um "alimento" com macros por 100 g, para os totais do dia funcionarem sem alterações.
+  const porReceita = (r) => {
+    const k = 100 / r.porcao.peso;
+    return { id: 'r:' + r.id, nome: r.nome, kcal: r.porcao.kcal * k, p: r.porcao.p * k, h: r.porcao.h * k, g: r.porcao.gord * k };
+  };
+  const todosAlimentos = () => [...ALIMENTOS_BASE, ...dados.alimentos, ...RECEITAS.map(porReceita)];
 
   // Ícones de linha (herdam a cor do botão)
   const svg = (corpo) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${corpo}</svg>`;
   const ICONES = {
     treino: svg('<path d="M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12"/>'),
+    receitas: svg('<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>'),
     refeicoes: svg('<path d="M5 3v7a3 3 0 0 0 6 0V3M8 3v18M17 21V3c-2 1-3 4-3 7s1 4 3 4"/>'),
     objetivos: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>'),
     compras: svg('<path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/>'),
@@ -73,6 +168,7 @@
   let dados = vazio();
   let dataSel = hoje();
   let tab = 'treino';
+  let filtroReceitas = { texto: '', tipo: '', equip: '' };
   let espaco = localStorage.getItem('espaco');
 
   // ---------- Entrada: PIN e impressão digital (por dispositivo) ----------
@@ -357,6 +453,58 @@
       <div class="trilho"><i style="width:${pct}%"></i></div></div>`;
   }
 
+  // ---------- Receitas (iguais para os dois perfis; filtro sem recarregar, para não perder o foco) ----------
+  function receitaOculta(r) {
+    const t = filtroReceitas.texto.trim().toLowerCase();
+    if (t && !(r.nome + ' ' + r.ingredientes.join(' ')).toLowerCase().includes(t)) return true;
+    if (filtroReceitas.tipo && r.tipo !== filtroReceitas.tipo) return true;
+    if (filtroReceitas.equip && !r.equip.includes(filtroReceitas.equip)) return true;
+    return false;
+  }
+
+  function aplicarFiltroReceitas() {
+    document.querySelectorAll('[data-receita]').forEach((el) => {
+      const r = RECEITAS.find((x) => x.id === el.dataset.receita);
+      el.hidden = !r || receitaOculta(r);
+    });
+  }
+
+  function onFiltro(e) {
+    const t = e.target;
+    if (!t || !t.matches || !t.matches('[data-filtro]')) return;
+    filtroReceitas[t.dataset.filtro] = t.value;
+    aplicarFiltroReceitas();
+  }
+
+  function vReceitas() {
+    const f = filtroReceitas;
+    return `<section class="card"><h2>Pesquisar receitas</h2>
+      <div class="stack">
+        <input data-filtro="texto" placeholder="Nome ou ingrediente" value="${esc(f.texto)}">
+        <div class="row">
+          <select data-filtro="tipo"><option value="">Todos os tipos</option>${TIPOS_RECEITA.map((t) => `<option ${f.tipo === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+          <select data-filtro="equip"><option value="">Qualquer equipamento</option>${EQUIPS.map((e) => `<option ${f.equip === e ? 'selected' : ''}>${esc(e)}</option>`).join('')}</select>
+        </div>
+      </div></section>
+      ${RECEITAS.map((r) => {
+        const p = r.porcao;
+        return `<section class="card" data-receita="${esc(r.id)}" ${receitaOculta(r) ? 'hidden' : ''}>
+          <h2>${esc(r.nome)}</h2>
+          <p class="muted">${esc(r.tipo)} · ${r.tempo} min · ${esc(r.equip.join(', '))}</p>
+          <p class="muted">Por porção (${p.peso} g): ${p.kcal} kcal · P ${p.p} g · H ${p.h} g · G ${p.gord} g</p>
+          <details><summary><b>Ingredientes e preparação</b></summary>
+            <ul class="lista">${r.ingredientes.map((i) => `<li><span>${esc(i)}</span></li>`).join('')}</ul>
+            <ol class="passos">${r.passos.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+          </details>
+          <form data-form="receita" data-id="${esc(r.id)}" class="row">
+            <select name="refeicao">${REFEICOES.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
+            <input name="porcoes" inputmode="decimal" value="1" placeholder="Porções">
+            <button>Usar nas refeições</button>
+          </form>
+        </section>`;
+      }).join('')}`;
+  }
+
   function vTreino() {
     const idx = diaIdx(dataSel);
     const exercicios = dados.plano[idx] || [];
@@ -509,6 +657,7 @@
 
   function conteudo() {
     if (tab === 'treino') return vTreino();
+    if (tab === 'receitas') return vReceitas();
     if (tab === 'refeicoes') return vRefeicoes();
     if (tab === 'objetivos') return vObjetivos();
     if (tab === 'perfil') return vPerfil();
@@ -521,7 +670,7 @@
     if (!desbloqueado) { root.innerHTML = telaBloqueio(); return; }
     if (oferecerBio) { root.innerHTML = telaOfertaBio(); return; }
     if (!espaco) { root.innerHTML = telaEspaco(); return; }
-    const abas = [['treino', 'Treino'], ['refeicoes', 'Refeições'], ['objetivos', 'Objetivos'], ['compras', 'Compras'], ['perfil', 'Perfil']];
+    const abas = [['treino', 'Treino'], ['receitas', 'Receitas'], ['refeicoes', 'Refeições'], ['objetivos', 'Objetivos'], ['compras', 'Compras'], ['perfil', 'Perfil']];
     root.innerHTML = `
       <header class="top"><div class="marca"><img class="avatar" src="icons/icon-192.png" alt=""><small>${saudacao()}, ${esc(espaco)} 👋</small><strong>Couple Goals</strong></div>
       </header>
@@ -582,6 +731,7 @@
 
   function onChange(e) {
     const t = e.target;
+    if (t.matches('[data-filtro]')) return onFiltro(e);
     if (t.matches('[data-date]')) { dataSel = t.value || hoje(); return render(); }
     if (t.matches('[data-check]')) {
       const c = partilhado.compras[Number(t.dataset.check)];
@@ -665,6 +815,18 @@
       return toast('Perfil guardado.');
     }
 
+    if (tipo === 'receita') {
+      const r = RECEITAS.find((x) => x.id === form.dataset.id);
+      if (!r) return;
+      const refeicao = String(fd.get('refeicao') || REFEICOES[0]);
+      const porcoes = num(fd.get('porcoes')) || 1;
+      dados.refeicoes[dataSel] = dados.refeicoes[dataSel] || {};
+      dados.refeicoes[dataSel][refeicao] = dados.refeicoes[dataSel][refeicao] || [];
+      dados.refeicoes[dataSel][refeicao].push({ id: 'r:' + r.id, g: Math.round(r.porcao.peso * porcoes) });
+      mudar();
+      return toast('Receita adicionada a ' + refeicao + '.');
+    }
+
     if (tipo === 'promocao') {
       const produto = String(fd.get('produto') || '').trim();
       if (!produto) return;
@@ -708,6 +870,7 @@
     ligarPartilhado();
     document.addEventListener('click', onClick);
     document.addEventListener('change', onChange);
+    document.addEventListener('input', onFiltro);
     document.addEventListener('submit', onSubmit);
 
     document.addEventListener('visibilitychange', onVisibilidade);
