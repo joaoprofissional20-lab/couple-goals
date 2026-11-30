@@ -668,6 +668,7 @@
 
   function onFiltro(e) {
     const t = e.target;
+    if (t && t.matches && t.matches('[data-pesquisa]')) return onPesquisa(t);
     if (!t || !t.matches || !t.matches('[data-filtro]')) return;
     filtroReceitas[t.dataset.filtro] = t.value;
     aplicarFiltroReceitas();
@@ -759,6 +760,56 @@
       </details>`;
   }
 
+  // Unidades de quantidade nas refeições. Com g e kg o cálculo é direto; com as outras é preciso o peso de uma unidade.
+  const UNIDADES = { g: 'g', kg: 'kg', un: 'unidade', colher_sopa: 'colher de sopa', colher_cha: 'colher de chá', chavena: 'chávena', fatia: 'fatia', outra: 'outra' };
+  const semAcento = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const rotuloUnidade = (it) => (it.un === 'outra' ? (it.unNome || 'outra') : (UNIDADES[it.un] || 'g'));
+  const chaveUnidade = (id, un, nomeOutra) => id + '|' + (un === 'outra' ? nomeOutra : un);
+
+  function resultadosAlimentos(termo) {
+    const t = semAcento(termo);
+    if (!t) return { html: '', n: 0 };
+    const lista = todosAlimentos().filter((a) => semAcento(a.nome).includes(t)).slice(0, 30);
+    const html = lista.map((a) => `<button type="button" class="ghost resultado" data-action="escolher-alimento" data-id="${esc(a.id)}">${esc(a.nome)}</button>`).join('');
+    return { html, n: lista.length };
+  }
+
+  function atualizarUnidade(form) {
+    const un = form.querySelector('[name=unidade]').value;
+    const porUn = form.querySelector('.por-un');
+    const nomeUn = form.querySelector('.nome-un');
+    porUn.hidden = un === 'g' || un === 'kg';
+    nomeUn.hidden = un !== 'outra';
+    const id = form.querySelector('[name=alimento]').value;
+    if (id && !porUn.hidden && un !== 'outra') {
+      const guardado = (dados.porUnidade || {})[chaveUnidade(id, un, '')];
+      form.querySelector('[name=g_por_un]').value = guardado || '';
+    }
+  }
+
+  function onPesquisa(t) {
+    const form = t.closest('form');
+    const termo = t.value.trim();
+    const res = resultadosAlimentos(termo);
+    form.querySelector('.resultados').innerHTML = res.html;
+    form.querySelector('[name=alimento]').value = '';
+    form.querySelector('.escolhido').hidden = true;
+    form.querySelector('.novo-alimento').hidden = !(termo && res.n === 0);
+    form.querySelector('[name=nome_novo]').value = termo;
+    atualizarUnidade(form);
+  }
+
+  function escolherAlimento(b) {
+    const form = b.closest('form');
+    const f = todosAlimentos().find((x) => x.id === b.dataset.id);
+    form.querySelector('[name=alimento]').value = b.dataset.id;
+    const e = form.querySelector('.escolhido');
+    e.textContent = 'Escolhido: ' + (f ? f.nome : '');
+    e.hidden = false;
+    form.querySelector('.novo-alimento').hidden = true;
+    atualizarUnidade(form);
+  }
+
   function vRefeicoes() {
     const dia = dados.refeicoes[dataSel] || {};
     const tot = totaisDia(dia);
@@ -777,12 +828,35 @@
           <ul class="lista">${(dia[r] || []).map((it, i) => {
             const f = lista.find((a) => a.id === it.id);
             const kcal = f ? Math.round((f.kcal * it.g) / 100) : 0;
-            return `<li><span>${esc(f ? f.nome : it.id)} · ${it.g} g · ${kcal} kcal</span>
+            const quant = it.un && it.un !== 'g' && it.un !== 'kg' ? `${it.qtd} ${rotuloUnidade(it)} (${it.g} g)` : (it.un === 'kg' ? `${it.qtd} kg` : `${it.g} g`);
+            return `<li><span>${esc(f ? f.nome : it.id)} · ${quant} · ${kcal} kcal</span>
               <button class="x" data-action="rem-comida" data-refeicao="${esc(r)}" data-i="${i}" aria-label="Remover">×</button></li>`;
           }).join('') || '<li class="muted">Vazio</li>'}</ul>
-          <form data-form="comida" data-refeicao="${esc(r)}" class="row">
-            <select name="alimento">${lista.map((a) => `<option value="${esc(a.id)}">${esc(a.nome)}</option>`).join('')}</select>
-            <input name="g" inputmode="decimal" placeholder="gramas" value="100">
+          <form data-form="comida" data-refeicao="${esc(r)}" class="stack">
+            <input type="search" data-pesquisa placeholder="Pesquisar alimento" autocomplete="off">
+            <div class="resultados"></div>
+            <p class="escolhido muted" hidden></p>
+            <input type="hidden" name="alimento" value="">
+            <div class="novo-alimento stack" hidden>
+              <p class="muted">Alimento novo: fica guardado na base. Valores por 100 g.</p>
+              <input name="nome_novo" placeholder="Nome do alimento">
+              <div class="grid4">
+                <input name="kcal_novo" placeholder="kcal" inputmode="decimal">
+                <input name="p_novo" placeholder="Prot" inputmode="decimal">
+                <input name="h_novo" placeholder="Hidr" inputmode="decimal">
+                <input name="g_novo" placeholder="Gord" inputmode="decimal">
+              </div>
+            </div>
+            <div class="row">
+              <input name="qtd" inputmode="decimal" placeholder="quantidade" value="100">
+              <select name="unidade" data-unidade>${Object.entries(UNIDADES).map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select>
+            </div>
+            <div class="row por-un" hidden>
+              <input name="g_por_un" inputmode="decimal" placeholder="gramas por unidade">
+            </div>
+            <div class="row nome-un" hidden>
+              <input name="nome_unidade" placeholder="Nome da unidade (ex.: scoop)">
+            </div>
             <button>Adicionar</button>
           </form>
         </section>`).join('')}
@@ -909,6 +983,7 @@
     if (!b) return;
     const a = b.dataset.action;
     if (a === 'escolher') return abrirEspaco(b.dataset.nome);
+    if (a === 'escolher-alimento') return escolherAlimento(b);
     if (a === 'tecla') {
       if (pinDigitos.length < 6) pinDigitos += b.dataset.v;
       if (pinDigitos.length === 6) return processarPin();
@@ -955,6 +1030,7 @@
     const t = e.target;
     if (t.matches('[data-filtro]')) return onFiltro(e);
     if (t.matches('[data-date]')) { dataSel = t.value || hoje(); return render(); }
+    if (t.matches('[data-unidade]')) return atualizarUnidade(t.form);
     if (t.matches('[data-ex]')) {
       dados.checks = dados.checks || {};
       const m = { ...(dados.checks[dataSel] || {}) };
@@ -1030,12 +1106,37 @@
     }
 
     if (tipo === 'comida') {
-      const g = num(fd.get('g'));
-      if (!g) return toast('Indica as gramas.');
+      const qtd = num(fd.get('qtd'));
+      if (!qtd) return toast('Indica a quantidade.');
+      const un = String(fd.get('unidade') || 'g');
+      const nomeOutra = String(fd.get('nome_unidade') || '').trim();
+      if (un === 'outra' && !nomeOutra) return toast('Indica o nome da unidade.');
+      let id = String(fd.get('alimento') || '');
+      if (!id) {
+        // Alimento novo: fica guardado na base de dados (dados.alimentos) para todas as refeições.
+        const nome = String(fd.get('nome_novo') || '').trim();
+        const vals = ['kcal_novo', 'p_novo', 'h_novo', 'g_novo'].map((k) => String(fd.get(k) || '').trim());
+        if (!nome) return toast('Escreve o nome do alimento.');
+        if (vals.some((v) => v === '' || isNaN(parseFloat(v.replace(',', '.'))))) return toast('Preenche kcal, proteína, hidratos e gordura por 100 g.');
+        id = 'c' + Date.now();
+        dados.alimentos.push({ id, nome, kcal: num(vals[0]), p: num(vals[1]), h: num(vals[2]), g: num(vals[3]) });
+      }
+      let g;
+      if (un === 'g') g = qtd;
+      else if (un === 'kg') g = qtd * 1000;
+      else {
+        const porUn = num(fd.get('g_por_un'));
+        if (!porUn) return toast('Indica quantos gramas tem uma unidade.');
+        g = qtd * porUn;
+        dados.porUnidade = dados.porUnidade || {};
+        dados.porUnidade[chaveUnidade(id, un, nomeOutra)] = porUn;
+      }
+      const entrada = { id, g: Math.round(g * 10) / 10, qtd, un };
+      if (un === 'outra') entrada.unNome = nomeOutra;
       const r = form.dataset.refeicao;
       dados.refeicoes[dataSel] = dados.refeicoes[dataSel] || {};
       dados.refeicoes[dataSel][r] = dados.refeicoes[dataSel][r] || [];
-      dados.refeicoes[dataSel][r].push({ id: String(fd.get('alimento')), g });
+      dados.refeicoes[dataSel][r].push(entrada);
       return mudar();
     }
 
