@@ -329,7 +329,9 @@
     refeicoes: svg('<path d="M5 3v7a3 3 0 0 0 6 0V3M8 3v18M17 21V3c-2 1-3 4-3 7s1 4 3 4"/>'),
     objetivos: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>'),
     compras: svg('<path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/>'),
-    perfil: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>')
+    perfil: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),
+    agenda: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+    despesas: svg('<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>')
   };
 
   // Semana (segunda a domingo) à volta da data escolhida
@@ -365,6 +367,10 @@
   let dados = vazio();
   let dataSel = hoje();
   let tab = 'treino';
+  let subRef = 'diario'; // Refeições: 'diario' ou 'receitas'
+  let mesDespesas = hoje().slice(0, 7); // AAAA-MM
+  let agenda = { eventos: [] };
+  let contas = { itens: [], acertos: [] };
   let filtroReceitas = { texto: '', tipo: '', equip: '' };
   let espaco = localStorage.getItem('espaco');
 
@@ -612,6 +618,27 @@
       db.collection('partilhado').doc(DOC_PARTILHADO).set(partilhado).catch(() => toast('Não consegui guardar. Verifica a ligação.'));
     } else {
       localStorage.setItem('partilhado', JSON.stringify(partilhado));
+    }
+    render();
+  }
+
+  // Dados partilhados (agenda e despesas): um documento por tipo, como as compras.
+  function ligarDoc(nome, padrao, aplicar) {
+    if (db) {
+      db.collection('partilhado').doc(nome).onSnapshot(
+        (doc) => { aplicar({ ...padrao, ...(doc.exists ? doc.data() : {}) }); render(); },
+        () => toast('Sem ligação aos dados partilhados.')
+      );
+    } else {
+      aplicar({ ...padrao, ...JSON.parse(localStorage.getItem('partilhado:' + nome) || '{}') });
+    }
+  }
+
+  function gravarDoc(nome, conteudo) {
+    if (db) {
+      db.collection('partilhado').doc(nome).set(conteudo).catch(() => toast('Não consegui guardar. Verifica a ligação.'));
+    } else {
+      localStorage.setItem('partilhado:' + nome, JSON.stringify(conteudo));
     }
     render();
   }
@@ -947,14 +974,100 @@
           <button>Guardar perfil</button>
         </form>
       </section>
+      ${vObjetivos()}
       ${cardSeguranca()}`;
+  }
+
+  // ---------- Agenda partilhada ----------
+  const CATEGORIAS = ['Casa', 'Alimentação', 'Transportes', 'Saúde', 'Lazer', 'Subscrições e serviços', 'Outros'];
+  const DESPESAS_FREQUENTES = [
+    { d: 'Comida', c: 'Alimentação' }, { d: 'Coverflex', c: 'Alimentação' }, { d: 'Nespresso', c: 'Alimentação' },
+    { d: 'Meo', c: 'Subscrições e serviços' }, { d: 'Via Verde', c: 'Transportes' }, { d: 'Combustível', c: 'Transportes' },
+    { d: 'Luz', c: 'Casa' }, { d: 'Água', c: 'Casa' }, { d: 'Gás', c: 'Casa' }, { d: 'Gym', c: 'Saúde' }
+  ];
+  const eur = (v) => (Math.round((Number(v) || 0) * 100) / 100).toFixed(2).replace('.', ',') + ' €';
+
+  function segRefeicoes() {
+    return `<div class="row">${[['diario', 'Diário'], ['receitas', 'Receitas']].map(([k, l]) =>
+      `<button type="button" data-action="sub-ref" data-v="${k}" class="${subRef === k ? '' : 'ghost'}">${l}</button>`).join('')}</div>`;
+  }
+
+  function vAgenda() {
+    const hojeIso = hoje();
+    const ev = (agenda.eventos || []).slice().sort((a, b) => (a.data + (a.hora || '')).localeCompare(b.data + (b.hora || '')));
+    const futuros = ev.filter((e) => e.data >= hojeIso);
+    const passados = ev.filter((e) => e.data < hojeIso).reverse();
+    const item = (e) => `<li><span><b>${esc(e.titulo)}</b><br><small>${esc(e.data)}${e.hora ? ' · ' + esc(e.hora) : ''}${e.local ? ' · ' + esc(e.local) : ''} · ${esc(e.quem)}</small>${e.notas ? `<br><small class="muted">${esc(e.notas)}</small>` : ''}</span>
+      <button class="x" data-action="rem-evento" data-id="${esc(e.id)}" aria-label="Remover">×</button></li>`;
+    return `<section class="card"><h2>Nova entrada</h2>
+      <form data-form="evento" class="stack">
+        <input name="titulo" placeholder="Título" required>
+        <div class="row"><input name="data" type="date" value="${hojeIso}" required><input name="hora" type="time"></div>
+        <div class="row"><input name="local" placeholder="Local (opcional)"><select name="quem"><option>Ambos</option><option>João</option><option>Daniela</option></select></div>
+        <textarea name="notas" rows="2" placeholder="Notas (opcional)"></textarea>
+        <button>Adicionar à agenda</button>
+      </form></section>
+      <section class="card"><h2>Próximos</h2>
+        <ul class="lista">${futuros.map(item).join('') || '<li class="muted">Sem eventos marcados</li>'}</ul></section>
+      ${passados.length ? `<details class="card"><summary><b>Passados</b></summary><ul class="lista">${passados.map(item).join('')}</ul></details>` : ''}`;
+  }
+
+  // ---------- Despesas partilhadas ----------
+  // Saldo positivo: Daniela deve a João. Negativo: João deve a Daniela.
+  function saldoContas(itens, acertos) {
+    let s = 0;
+    (itens || []).forEach((x) => {
+      if (!x.dividir) return;
+      const metade = num(x.valor) / 2;
+      s += x.pagou === 'João' ? metade : -metade;
+    });
+    (acertos || []).forEach((a) => { s += a.de === 'Daniela' ? -num(a.valor) : num(a.valor); });
+    return s;
+  }
+
+  function vDespesas() {
+    const itens = contas.itens || [];
+    const doMes = itens.filter((x) => String(x.data).slice(0, 7) === mesDespesas).sort((a, b) => String(b.data).localeCompare(String(a.data)));
+    const total = doMes.reduce((s, x) => s + num(x.valor), 0);
+    const porCat = CATEGORIAS.map((c) => [c, doMes.filter((x) => x.categoria === c).reduce((s, x) => s + num(x.valor), 0)]).filter(([, v]) => v > 0);
+    const s = saldoContas(itens, contas.acertos);
+    const emDia = Math.abs(s) < 0.005;
+    const saldoTxt = emDia ? 'Estão em dia.' : s > 0 ? `Daniela deve ${eur(s)} a João.` : `João deve ${eur(-s)} a Daniela.`;
+    const devedor = s > 0 ? 'Daniela' : 'João';
+    return `
+      <div class="row"><label>Mês <input type="month" data-mes value="${esc(mesDespesas)}"></label></div>
+      <section class="card"><h2>Saldo</h2>
+        <p><b>${saldoTxt}</b></p>
+        ${emDia ? '' : `<button data-action="acertar" data-de="${devedor}" data-valor="${Math.abs(s).toFixed(2)}">Registar acerto de ${eur(Math.abs(s))}</button>`}
+      </section>
+      <section class="card"><h2>Despesas de ${esc(mesDespesas)}</h2>
+        <p class="muted">Total do mês: <b>${eur(total)}</b></p>
+        <ul class="lista">${porCat.map(([c, v]) => `<li><span>${esc(c)}</span><span>${eur(v)}</span></li>`).join('') || '<li class="muted">Sem despesas neste mês</li>'}</ul>
+      </section>
+      <section class="card"><h2>Nova despesa</h2>
+        <div class="row">${DESPESAS_FREQUENTES.map((f) => `<button type="button" class="ghost" data-action="frequente" data-d="${esc(f.d)}" data-c="${esc(f.c)}">${esc(f.d)}</button>`).join('')}</div>
+        <form data-form="despesa" class="stack">
+          <input name="descricao" placeholder="Descrição" required>
+          <div class="row"><input name="valor" inputmode="decimal" placeholder="Valor (€)" required><input name="data" type="date" value="${hoje()}" required></div>
+          <div class="row">
+            <label>Pagou <select name="pagou"><option>João</option><option>Daniela</option></select></label>
+            <label>Categoria <select name="categoria">${CATEGORIAS.map((c) => `<option>${esc(c)}</option>`).join('')}</select></label>
+          </div>
+          <label class="check"><input type="checkbox" name="dividir" checked> Dividir 50/50</label>
+          <button>Adicionar despesa</button>
+        </form>
+      </section>
+      <section class="card"><h2>Lista do mês</h2>
+        <ul class="lista">${doMes.map((x) => `<li><span><b>${esc(x.descricao)}</b><br><small>${esc(x.data)} · ${esc(x.categoria)} · pagou ${esc(x.pagou)} · ${x.dividir ? 'dividida' : 'não dividida'}</small></span>
+          <span>${eur(x.valor)} <button class="x" data-action="rem-despesa" data-id="${esc(x.id)}" aria-label="Remover">×</button></span></li>`).join('') || '<li class="muted">Sem despesas neste mês</li>'}</ul>
+      </section>`;
   }
 
   function conteudo() {
     if (tab === 'treino') return vTreino();
-    if (tab === 'receitas') return vReceitas();
-    if (tab === 'refeicoes') return vRefeicoes();
-    if (tab === 'objetivos') return vObjetivos();
+    if (tab === 'refeicoes') return segRefeicoes() + (subRef === 'receitas' ? vReceitas() : vRefeicoes());
+    if (tab === 'agenda') return vAgenda();
+    if (tab === 'despesas') return vDespesas();
     if (tab === 'perfil') return vPerfil();
     return vCompras();
   }
@@ -965,7 +1078,7 @@
     if (!desbloqueado) { root.innerHTML = telaBloqueio(); return; }
     if (oferecerBio) { root.innerHTML = telaOfertaBio(); return; }
     if (!espaco) { root.innerHTML = telaEspaco(); return; }
-    const abas = [['treino', 'Treino'], ['receitas', 'Receitas'], ['refeicoes', 'Refeições'], ['objetivos', 'Objetivos'], ['compras', 'Compras'], ['perfil', 'Perfil']];
+    const abas = [['treino', 'Treino'], ['refeicoes', 'Refeições'], ['compras', 'Compras'], ['agenda', 'Agenda'], ['despesas', 'Despesas'], ['perfil', 'Perfil']];
     root.innerHTML = `
       <header class="top"><div class="marca"><img class="avatar" src="icons/icon-192.png" alt=""><small>${saudacao()}, ${esc(espaco)} 👋</small><strong>Couple Goals</strong></div>
       </header>
@@ -984,6 +1097,20 @@
     const a = b.dataset.action;
     if (a === 'escolher') return abrirEspaco(b.dataset.nome);
     if (a === 'escolher-alimento') return escolherAlimento(b);
+    if (a === 'sub-ref') { subRef = b.dataset.v; return render(); }
+    if (a === 'frequente') {
+      const form = document.querySelector('[data-form="despesa"]');
+      if (form) { form.descricao.value = b.dataset.d; form.categoria.value = b.dataset.c; form.valor.focus(); }
+      return;
+    }
+    if (a === 'rem-evento') { agenda.eventos = (agenda.eventos || []).filter((x) => x.id !== b.dataset.id); return gravarDoc('agenda', agenda); }
+    if (a === 'rem-despesa') { contas.itens = (contas.itens || []).filter((x) => x.id !== b.dataset.id); return gravarDoc('despesas', contas); }
+    if (a === 'acertar') {
+      contas.acertos = contas.acertos || [];
+      contas.acertos.push({ id: 'a' + Date.now(), data: hoje(), de: b.dataset.de, valor: num(b.dataset.valor) });
+      gravarDoc('despesas', contas);
+      return toast('Acerto registado.');
+    }
     if (a === 'tecla') {
       if (pinDigitos.length < 6) pinDigitos += b.dataset.v;
       if (pinDigitos.length === 6) return processarPin();
@@ -1031,6 +1158,7 @@
     if (t.matches('[data-filtro]')) return onFiltro(e);
     if (t.matches('[data-date]')) { dataSel = t.value || hoje(); return render(); }
     if (t.matches('[data-unidade]')) return atualizarUnidade(t.form);
+    if (t.matches('[data-mes]')) { mesDespesas = t.value || hoje().slice(0, 7); return render(); }
     if (t.matches('[data-ex]')) {
       dados.checks = dados.checks || {};
       const m = { ...(dados.checks[dataSel] || {}) };
@@ -1103,6 +1231,35 @@
       dados.feitos[dataSel] = { notas: String(fd.get('notas') || '').trim(), feitoEm: new Date().toISOString() };
       mudar();
       return toast('🔥 Treino feito! Boa.');
+    }
+
+    if (tipo === 'evento') {
+      const titulo = String(fd.get('titulo') || '').trim();
+      if (!titulo) return toast('Escreve um título.');
+      agenda.eventos = agenda.eventos || [];
+      agenda.eventos.push({
+        id: 'e' + Date.now(), titulo,
+        data: String(fd.get('data') || hoje()), hora: String(fd.get('hora') || ''),
+        local: String(fd.get('local') || '').trim(), quem: String(fd.get('quem') || 'Ambos'),
+        notas: String(fd.get('notas') || '').trim()
+      });
+      gravarDoc('agenda', agenda);
+      return toast('Evento guardado.');
+    }
+
+    if (tipo === 'despesa') {
+      const descricao = String(fd.get('descricao') || '').trim();
+      const valor = num(fd.get('valor'));
+      if (!descricao) return toast('Escreve a descrição.');
+      if (!valor) return toast('Indica o valor.');
+      contas.itens = contas.itens || [];
+      contas.itens.push({
+        id: 'd' + Date.now(), descricao, valor,
+        data: String(fd.get('data') || hoje()), pagou: String(fd.get('pagou') || 'João'),
+        categoria: String(fd.get('categoria') || 'Outros'), dividir: fd.get('dividir') !== null
+      });
+      gravarDoc('despesas', contas);
+      return toast('Despesa guardada.');
     }
 
     if (tipo === 'comida') {
@@ -1224,6 +1381,8 @@
       db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
     }
     ligarPartilhado();
+    ligarDoc('agenda', { eventos: [] }, (d) => { agenda = d; });
+    ligarDoc('despesas', { itens: [], acertos: [] }, (d) => { contas = d; });
     document.addEventListener('click', onClick);
     document.addEventListener('change', onChange);
     document.addEventListener('input', onFiltro);
