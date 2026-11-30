@@ -3,7 +3,7 @@
   "short_name": "Couple Goals",
   "description": "Planos de treino, refeições, macros, objetivos e lista de compras.",
   "lang": "pt-PT",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#FFFFFF",

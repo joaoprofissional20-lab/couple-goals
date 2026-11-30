@@ -1,6 +1,8 @@
 // Service worker "Couple Goals": funciona offline.
-// Estratégia: mostra logo a cópia guardada e atualiza em segundo plano (stale-while-revalidate).
-const CACHE = 'couple-goals-v12';
+// Núcleo da app (index, app.js, app.css): rede primeiro, cópia guardada se não houver ligação.
+// Restantes ficheiros da própria app: mostra logo a cópia guardada e atualiza em segundo plano.
+// Pedidos a outras origens (Firebase, fontes): só usam a cópia guardada, nunca são novamente guardados.
+const CACHE = 'couple-goals-v13';
 const ARQUIVOS = [
   './',
   './index.html',
@@ -15,6 +17,10 @@ const ARQUIVOS = [
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js'
 ];
+
+const SEM_LIGACAO = () => new Response('Sem ligação e sem cópia guardada.', {
+  status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+});
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
@@ -38,26 +44,72 @@ self.addEventListener('activate', (e) => {
   })());
 });
 
+// Núcleo da app: tenta a rede primeiro e atualiza a cópia; sem ligação, usa a cópia guardada.
+async function nucleoRedePrimeiro(req) {
+  const cache = await caches.open(CACHE);
+  try {
+    const r = await fetch(req);
+    if (r.ok) cache.put(req, r.clone()).catch(() => {});
+    return r;
+  } catch (err) {
+    const guardado = await cache.match(req, { ignoreSearch: true });
+    if (guardado) return guardado;
+    if (req.mode === 'navigate') {
+      const inicio = await cache.match(new URL('./index.html', self.registration.scope).href);
+      if (inicio) return inicio;
+    }
+    return SEM_LIGACAO();
+  }
+}
+
+// Restantes ficheiros da app: mostra a cópia guardada e atualiza em segundo plano.
+async function mesmaOrigemSWR(e, req) {
+  const cache = await caches.open(CACHE);
+  const emCache = await cache.match(req);
+  const rede = fetch(req)
+    .then((r) => {
+      if (r.ok) cache.put(req, r.clone()).catch(() => {});
+      return r;
+    })
+    .catch(() => null);
+
+  if (emCache) {
+    e.waitUntil(rede);
+    return emCache;
+  }
+  const r = await rede;
+  return r || SEM_LIGACAO();
+}
+
+// Outras origens: só se usa o que já estiver guardado; nunca se guarda nada novo.
+async function outraOrigem(req) {
+  const guardado = await caches.match(req);
+  if (guardado) return guardado;
+  try {
+    return await fetch(req);
+  } catch (err) {
+    return SEM_LIGACAO();
+  }
+}
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return; // pedidos ao Firestore passam direto e o SDK trata do cache
-  e.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    const emCache = await cache.match(req);
-    const rede = fetch(req)
-      .then((r) => {
-        if (r.ok || r.type === 'opaque') cache.put(req, r.clone()).catch(() => {});
-        return r;
-      })
-      .catch(() => null);
 
-    if (emCache) {
-      e.waitUntil(rede); // atualiza a cópia para a próxima abertura
-      return emCache;
-    }
-    const r = await rede;
-    return r || new Response('Sem ligação e sem cópia guardada.', {
-      status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-    });
-  })());
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) {
+    e.respondWith(outraOrigem(req));
+    return;
+  }
+
+  const caminho = url.pathname;
+  const nucleo = req.mode === 'navigate'
+    || caminho.endsWith('/')
+    || /\/(index\.html|app\.js|app\.css)$/.test(caminho);
+
+  if (nucleo) {
+    e.respondWith(nucleoRedePrimeiro(req));
+  } else {
+    e.respondWith(mesmaOrigemSWR(e, req));
+  }
 });
