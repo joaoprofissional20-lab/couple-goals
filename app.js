@@ -293,15 +293,135 @@
     'Descanso': 'Dia de descanso e recuperação.'
   };
   // Valores aproximados por 100 g. Confirma sempre no rótulo.
+  // Valores por 100 g (aproximados, de tabelas nutricionais padrão). "unidades" = peso em g de cada unidade habitual.
   const ALIMENTOS_BASE = [
-    { id: 'arroz', nome: 'Arroz cozido', kcal: 130, p: 2.7, h: 28, g: 0.3 },
-    { id: 'frango', nome: 'Peito de frango grelhado', kcal: 165, p: 31, h: 0, g: 3.6 },
-    { id: 'ovo', nome: 'Ovo inteiro', kcal: 143, p: 12.6, h: 0.7, g: 9.5 },
-    { id: 'aveia', nome: 'Aveia', kcal: 389, p: 16.9, h: 66, g: 6.9 },
-    { id: 'batata', nome: 'Batata cozida', kcal: 86, p: 1.7, h: 20, g: 0.1 },
-    { id: 'iogurte', nome: 'Iogurte grego 0%', kcal: 59, p: 10, h: 3.6, g: 0.4 },
-    { id: 'banana', nome: 'Banana', kcal: 89, p: 1.1, h: 22.8, g: 0.3 },
-    { id: 'atum', nome: 'Atum em água (escorrido)', kcal: 116, p: 26, h: 0, g: 1 }
+    // Carne, peixe e ovos
+    { id: 'frango', nome: 'Peito de frango grelhado', kcal: 165, p: 31, h: 0, g: 3.6, unidades: { un: 120 } },
+    { id: 'coxa-frango', nome: 'Coxa de frango assada sem pele', kcal: 190, p: 24, h: 0, g: 10, unidades: { un: 150 } },
+    { id: 'peru-fiambre', nome: 'Fiambre de peru', kcal: 104, p: 18, h: 2, g: 3, unidades: { fatia: 20 } },
+    { id: 'vaca-magra', nome: 'Carne de vaca magra grelhada', kcal: 190, p: 27, h: 0, g: 9, unidades: {} },
+    { id: 'bife-vaca', nome: 'Bife de vaca magro grelhado', kcal: 190, p: 27, h: 0, g: 9, unidades: {} },
+    { id: 'lombo-porco', nome: 'Lombo de porco assado', kcal: 165, p: 25, h: 0, g: 7, unidades: {} },
+    { id: 'bifes-porco', nome: 'Bifes de porco grelhados (lombo)', kcal: 165, p: 25, h: 0, g: 7, unidades: { un: 120 } },
+    { id: 'costeleta-porco', nome: 'Costeleta de porco grelhada', kcal: 200, p: 26, h: 0, g: 10, unidades: { un: 150 } },
+    { id: 'ovo', nome: 'Ovo inteiro cozido', kcal: 143, p: 12.6, h: 0.7, g: 9.5, unidades: { un: 60 } },
+    { id: 'clara', nome: 'Clara de ovo', kcal: 52, p: 11, h: 0.7, g: 0.2, unidades: { un: 33 } },
+    { id: 'salmao', nome: 'Salmão grelhado', kcal: 208, p: 20, h: 0, g: 13, unidades: {} },
+    { id: 'pescada', nome: 'Pescada cozida', kcal: 90, p: 19, h: 0, g: 1, unidades: {} },
+    { id: 'tilapia', nome: 'Tilápia grelhada', kcal: 96, p: 20, h: 0, g: 1.7, unidades: {} },
+    { id: 'bacalhau', nome: 'Bacalhau cozido', kcal: 90, p: 20, h: 0, g: 1, unidades: {} },
+    { id: 'robalo', nome: 'Robalo ou dourada grelhados', kcal: 120, p: 22, h: 0, g: 3, unidades: {} },
+    { id: 'camarao', nome: 'Camarão cozido', kcal: 99, p: 24, h: 0.2, g: 0.3, unidades: {} },
+    { id: 'lula', nome: 'Lula grelhada', kcal: 92, p: 16, h: 3, g: 1.4, unidades: {} },
+    { id: 'atum', nome: 'Atum em água (escorrido)', kcal: 116, p: 26, h: 0, g: 1, unidades: { un: 120 } },
+    { id: 'sardinha', nome: 'Sardinha em lata (escorrida)', kcal: 208, p: 25, h: 0, g: 11, unidades: { un: 25 } },
+    // Vegetais e proteína vegetal
+    { id: 'tofu', nome: 'Tofu firme', kcal: 144, p: 17, h: 3, g: 9, unidades: {} },
+    { id: 'tempeh', nome: 'Tempeh', kcal: 192, p: 20, h: 8, g: 11, unidades: {} },
+    { id: 'soja-granulada', nome: 'Soja granulada seca', kcal: 340, p: 50, h: 30, g: 1, unidades: {} },
+    { id: 'feijao-encarnado', nome: 'Feijão encarnado cozido', kcal: 127, p: 8.7, h: 22.8, g: 0.5, unidades: { chavena: 170 } },
+    { id: 'feijao-preto', nome: 'Feijão preto cozido', kcal: 132, p: 8.9, h: 23.7, g: 0.5, unidades: { chavena: 170 } },
+    { id: 'grao', nome: 'Grão de bico cozido', kcal: 164, p: 8.9, h: 27.4, g: 2.6, unidades: { chavena: 160 } },
+    { id: 'lentilhas', nome: 'Lentilhas cozidas', kcal: 116, p: 9, h: 20, g: 0.4, unidades: { chavena: 190 } },
+    // Hidratos
+    { id: 'arroz', nome: 'Arroz cozido', kcal: 130, p: 2.7, h: 28, g: 0.3, unidades: { chavena: 160 } },
+    { id: 'arroz-integral', nome: 'Arroz integral cozido', kcal: 111, p: 2.6, h: 23, g: 0.9, unidades: { chavena: 160 } },
+    { id: 'massa', nome: 'Massa cozida', kcal: 158, p: 5.8, h: 31, g: 0.9, unidades: { chavena: 140 } },
+    { id: 'batata', nome: 'Batata cozida', kcal: 86, p: 1.7, h: 20, g: 0.1, unidades: { un: 150 } },
+    { id: 'batata-doce', nome: 'Batata doce cozida', kcal: 90, p: 2, h: 21, g: 0.2, unidades: { un: 150 } },
+    { id: 'pao-forma', nome: 'Pão de forma', kcal: 265, p: 9, h: 49, g: 3.2, unidades: { fatia: 30 } },
+    { id: 'pao-integral', nome: 'Pão integral', kcal: 247, p: 13, h: 41, g: 3.4, unidades: { fatia: 30 } },
+    { id: 'pao-carcaca', nome: 'Pão carcaça', kcal: 270, p: 9, h: 56, g: 1, unidades: { un: 60 } },
+    { id: 'wrap', nome: 'Wrap de aveia', kcal: 330, p: 10, h: 55, g: 7, unidades: { un: 60 } },
+    { id: 'aveia', nome: 'Aveia em flocos', kcal: 389, p: 16.9, h: 66, g: 6.9, unidades: { chavena: 80, colher_sopa: 10 } },
+    { id: 'cereais', nome: 'Cereais integrais sem açúcar', kcal: 360, p: 7, h: 80, g: 1, unidades: { chavena: 30 } },
+    { id: 'barra-cereais', nome: 'Barra de cereais', kcal: 400, p: 6, h: 65, g: 13, unidades: { un: 25 } },
+    { id: 'bolacha-maria', nome: 'Bolacha maria', kcal: 430, p: 7, h: 74, g: 11, unidades: { un: 8 } },
+    { id: 'mel', nome: 'Mel', kcal: 304, p: 0.3, h: 82, g: 0, unidades: { colher_sopa: 20, colher_cha: 7 } },
+    { id: 'acucar', nome: 'Açúcar', kcal: 387, p: 0, h: 100, g: 0, unidades: { colher_cha: 4, colher_sopa: 12 } },
+    // Lacticínios e substitutos
+    { id: 'iogurte', nome: 'Iogurte grego 0%', kcal: 59, p: 10, h: 3.6, g: 0.4, unidades: { un: 125 } },
+    { id: 'iogurte-natural', nome: 'Iogurte natural magro', kcal: 45, p: 4, h: 6, g: 1.5, unidades: { un: 125 } },
+    { id: 'leite', nome: 'Leite meio-gordo', kcal: 46, p: 3.4, h: 4.8, g: 1.6, unidades: { chavena: 250 } },
+    { id: 'leite-soja', nome: 'Bebida de soja', kcal: 33, p: 3, h: 1, g: 1.8, unidades: { chavena: 250 } },
+    { id: 'mozarela-light', nome: 'Mozarela light', kcal: 180, p: 22, h: 1, g: 9, unidades: { fatia: 20, colher_sopa: 10 } },
+    { id: 'queijo-magro', nome: 'Queijo magro fatiado', kcal: 200, p: 28, h: 1, g: 9, unidades: { fatia: 20 } },
+    // Gorduras
+    { id: 'azeite', nome: 'Azeite', kcal: 884, p: 0, h: 0, g: 100, unidades: { colher_sopa: 10, colher_cha: 5 } },
+    { id: 'manteiga', nome: 'Manteiga', kcal: 717, p: 0.9, h: 0.1, g: 81, unidades: { colher_cha: 5, colher_sopa: 12 } },
+    { id: 'manteiga-amendoim', nome: 'Manteiga de amendoim', kcal: 588, p: 25, h: 20, g: 50, unidades: { colher_sopa: 16 } },
+    { id: 'abacate', nome: 'Abacate', kcal: 160, p: 2, h: 9, g: 15, unidades: { un: 150 } },
+    { id: 'amendoa', nome: 'Amêndoa', kcal: 579, p: 21, h: 22, g: 50, unidades: { un: 1.2 } },
+    { id: 'noz', nome: 'Noz', kcal: 654, p: 15, h: 14, g: 65, unidades: { un: 5 } },
+    // Legumes
+    { id: 'brocolos', nome: 'Brócolos cozidos', kcal: 35, p: 2.4, h: 7, g: 0.4, unidades: { chavena: 90 } },
+    { id: 'espinafres', nome: 'Espinafres cozidos', kcal: 23, p: 2.9, h: 3.6, g: 0.3, unidades: { chavena: 90 } },
+    { id: 'cogumelos', nome: 'Cogumelos', kcal: 22, p: 3.1, h: 3.3, g: 0.3, unidades: { chavena: 70 } },
+    { id: 'cenoura', nome: 'Cenoura crua', kcal: 41, p: 0.9, h: 10, g: 0.2, unidades: { un: 60 } },
+    { id: 'tomate', nome: 'Tomate', kcal: 18, p: 0.9, h: 3.9, g: 0.2, unidades: { un: 120 } },
+    { id: 'pimento', nome: 'Pimento', kcal: 31, p: 1, h: 6, g: 0.3, unidades: { un: 150 } },
+    { id: 'cebola', nome: 'Cebola', kcal: 40, p: 1.1, h: 9.3, g: 0.1, unidades: { un: 110 } },
+    { id: 'alface', nome: 'Alface', kcal: 15, p: 1.4, h: 2.9, g: 0.2, unidades: { chavena: 36 } },
+    { id: 'pepino', nome: 'Pepino', kcal: 15, p: 0.7, h: 3.6, g: 0.1, unidades: { un: 300 } },
+    { id: 'tomate-cereja', nome: 'Tomate cereja', kcal: 18, p: 0.9, h: 3.9, g: 0.2, unidades: { chavena: 149 } },
+    { id: 'rucula', nome: 'Rúcula', kcal: 25, p: 2.6, h: 3.7, g: 0.7, unidades: { chavena: 20 } },
+    { id: 'agriao', nome: 'Agrião', kcal: 11, p: 2.3, h: 1.3, g: 0.1, unidades: { chavena: 34 } },
+    { id: 'chicoria', nome: 'Chicória', kcal: 23, p: 1.7, h: 4.7, g: 0.3, unidades: { chavena: 50 } },
+    { id: 'rabanete', nome: 'Rabanete', kcal: 16, p: 0.7, h: 3.4, g: 0.1, unidades: { un: 10 } },
+    { id: 'aipo', nome: 'Aipo', kcal: 16, p: 0.7, h: 3, g: 0.2, unidades: { un: 40 } },
+    { id: 'courgete', nome: 'Courgete cozida', kcal: 17, p: 1.2, h: 3.1, g: 0.3, unidades: { chavena: 180 } },
+    { id: 'abobora', nome: 'Abóbora cozida', kcal: 26, p: 1, h: 6.5, g: 0.1, unidades: { chavena: 245 } },
+    { id: 'beringela', nome: 'Beringela cozida', kcal: 35, p: 0.8, h: 8.7, g: 0.2, unidades: { chavena: 82 } },
+    { id: 'couve-flor', nome: 'Couve-flor cozida', kcal: 23, p: 1.8, h: 4.1, g: 0.5, unidades: { chavena: 107 } },
+    { id: 'couve-galega', nome: 'Couve-galega cozida', kcal: 28, p: 2.5, h: 4.3, g: 0.6, unidades: { chavena: 130 } },
+    { id: 'couve-bruxelas', nome: 'Couve-de-bruxelas cozida', kcal: 36, p: 2.5, h: 7.1, g: 0.5, unidades: { chavena: 156 } },
+    { id: 'repolho', nome: 'Repolho cozido', kcal: 23, p: 1.3, h: 5.8, g: 0.1, unidades: { chavena: 150 } },
+    { id: 'feijao-verde', nome: 'Feijão-verde cozido', kcal: 35, p: 1.9, h: 7.9, g: 0.2, unidades: { chavena: 125 } },
+    { id: 'ervilhas', nome: 'Ervilhas cozidas', kcal: 84, p: 5.4, h: 15.6, g: 0.4, unidades: { chavena: 160 } },
+    { id: 'alho-frances', nome: 'Alho-francês cozido', kcal: 31, p: 2, h: 7.2, g: 0.3, unidades: { chavena: 89 } },
+    { id: 'espargos', nome: 'Espargos cozidos', kcal: 22, p: 2.4, h: 4.1, g: 0.2, unidades: { chavena: 134 } },
+    { id: 'nabo', nome: 'Nabo cozido', kcal: 28, p: 0.9, h: 6.4, g: 0.1, unidades: { un: 100 } },
+    { id: 'beterraba', nome: 'Beterraba cozida', kcal: 44, p: 1.7, h: 10, g: 0.2, unidades: { chavena: 170 } },
+    { id: 'quiabo', nome: 'Quiabo cozido', kcal: 31, p: 1.9, h: 7.1, g: 0.2, unidades: { chavena: 100 } },
+    { id: 'milho-doce', nome: 'Milho doce cozido', kcal: 96, p: 3.4, h: 21, g: 1.5, unidades: { chavena: 165 } },
+    // Fruta
+    { id: 'banana', nome: 'Banana', kcal: 89, p: 1.1, h: 22.8, g: 0.3, unidades: { un: 120 } },
+    { id: 'maca', nome: 'Maçã', kcal: 52, p: 0.3, h: 14, g: 0.2, unidades: { un: 150 } },
+    { id: 'laranja', nome: 'Laranja', kcal: 47, p: 0.9, h: 12, g: 0.1, unidades: { un: 150 } },
+    { id: 'pera', nome: 'Pera', kcal: 57, p: 0.4, h: 15, g: 0.1, unidades: { un: 170 } },
+    { id: 'kiwi', nome: 'Kiwi', kcal: 61, p: 1.1, h: 14.7, g: 0.5, unidades: { un: 75 } },
+    { id: 'morangos', nome: 'Morangos', kcal: 32, p: 0.7, h: 7.7, g: 0.3, unidades: { chavena: 150 } },
+    { id: 'mirtilos', nome: 'Mirtilos', kcal: 57, p: 0.7, h: 14.5, g: 0.3, unidades: { chavena: 150 } },
+    { id: 'uvas', nome: 'Uvas', kcal: 69, p: 0.7, h: 18, g: 0.2, unidades: { chavena: 150 } },
+    { id: 'ananas', nome: 'Ananás', kcal: 50, p: 0.5, h: 13.1, g: 0.1, unidades: { chavena: 165 } },
+    { id: 'manga', nome: 'Manga', kcal: 60, p: 0.8, h: 15, g: 0.4, unidades: { un: 200 } },
+    { id: 'melancia', nome: 'Melancia', kcal: 30, p: 0.6, h: 7.6, g: 0.2, unidades: { chavena: 150 } },
+    { id: 'melao', nome: 'Melão', kcal: 34, p: 0.8, h: 8.2, g: 0.2, unidades: { chavena: 160 } },
+    { id: 'pessego', nome: 'Pêssego', kcal: 39, p: 0.9, h: 9.5, g: 0.3, unidades: { un: 150 } },
+    { id: 'ameixa', nome: 'Ameixa', kcal: 46, p: 0.7, h: 11.4, g: 0.3, unidades: { un: 60 } },
+    { id: 'damasco', nome: 'Damasco', kcal: 48, p: 1.4, h: 11.1, g: 0.4, unidades: { un: 35 } },
+    { id: 'cereja', nome: 'Cereja', kcal: 63, p: 1.1, h: 16, g: 0.2, unidades: { chavena: 140 } },
+    { id: 'framboesas', nome: 'Framboesas', kcal: 52, p: 1.2, h: 11.9, g: 0.7, unidades: { chavena: 123 } },
+    { id: 'amoras', nome: 'Amoras', kcal: 43, p: 1.4, h: 9.6, g: 0.5, unidades: { chavena: 144 } },
+    { id: 'figo', nome: 'Figo fresco', kcal: 74, p: 0.8, h: 19, g: 0.3, unidades: { un: 50 } },
+    { id: 'roma', nome: 'Romã (grãos)', kcal: 83, p: 1.7, h: 18.7, g: 1.2, unidades: { chavena: 174 } },
+    { id: 'papaia', nome: 'Papaia', kcal: 43, p: 0.5, h: 11, g: 0.3, unidades: { chavena: 145 } },
+    { id: 'mamao-maracuja', nome: 'Maracujá (polpa)', kcal: 97, p: 2.2, h: 23.4, g: 0.7, unidades: { un: 18 } },
+    { id: 'goiaba', nome: 'Goiaba', kcal: 68, p: 2.6, h: 14.3, g: 1, unidades: { un: 100 } },
+    { id: 'caqui', nome: 'Caqui', kcal: 70, p: 0.6, h: 18.6, g: 0.2, unidades: { un: 170 } },
+    { id: 'toranja', nome: 'Toranja', kcal: 42, p: 0.8, h: 10.7, g: 0.1, unidades: { un: 230 } },
+    { id: 'tangerina', nome: 'Tangerina', kcal: 53, p: 0.8, h: 13.3, g: 0.3, unidades: { un: 80 } },
+    { id: 'limao', nome: 'Limão (sumo)', kcal: 29, p: 1.1, h: 9.3, g: 0.3, unidades: { un: 60 } },
+    { id: 'lichia', nome: 'Lichia', kcal: 66, p: 0.8, h: 16.5, g: 0.4, unidades: { chavena: 150 } },
+    { id: 'nespera', nome: 'Nêspera', kcal: 47, p: 0.4, h: 12, g: 0.2, unidades: { un: 30 } },
+    { id: 'tamara', nome: 'Tâmara seca', kcal: 277, p: 1.8, h: 75, g: 0.2, unidades: { un: 8 } },
+    { id: 'figo-seco', nome: 'Figo seco', kcal: 249, p: 3.3, h: 64, g: 0.9, unidades: { un: 20 } },
+    { id: 'damasco-seco', nome: 'Damasco seco', kcal: 241, p: 3.4, h: 63, g: 0.5, unidades: { un: 5 } },
+    { id: 'passas', nome: 'Passas de uva', kcal: 299, p: 3.1, h: 79, g: 0.5, unidades: { colher_sopa: 9 } },
+    // Outros
+    { id: 'cafe', nome: 'Café expresso sem açúcar', kcal: 2, p: 0.1, h: 0, g: 0, unidades: { un: 40 } },
+    { id: 'chocolate-negro', nome: 'Chocolate negro 85%', kcal: 598, p: 8, h: 46, g: 43, unidades: { un: 10 } },
+    { id: 'whey', nome: 'Proteína whey (dose)', kcal: 370, p: 78, h: 8, g: 5, unidades: { un: 30 } }
   ];
 
   // ---------- Utilitários ----------
@@ -821,8 +941,9 @@
     nomeUn.hidden = un !== 'outra';
     const id = form.querySelector('[name=alimento]').value;
     if (id && !porUn.hidden && un !== 'outra') {
-      const guardado = (dados.porUnidade || {})[chaveUnidade(id, un, '')];
-      form.querySelector('[name=g_por_un]').value = guardado || '';
+      const f = todosAlimentos().find((x) => x.id === id);
+      const guardado = (dados.porUnidade || {})[chaveUnidade(id, un, '')] || (f && f.unidades && f.unidades[un]) || '';
+      form.querySelector('[name=g_por_un]').value = guardado;
     }
   }
 
@@ -1294,7 +1415,8 @@
       if (un === 'g') g = qtd;
       else if (un === 'kg') g = qtd * 1000;
       else {
-        const porUn = num(fd.get('g_por_un'));
+        const alimentoEscolhido = todosAlimentos().find((x) => x.id === id);
+        const porUn = num(fd.get('g_por_un')) || (alimentoEscolhido && alimentoEscolhido.unidades && alimentoEscolhido.unidades[un]) || 0;
         if (!porUn) return toast('Indica quantos gramas tem uma unidade.');
         g = qtd * porUn;
         dados.porUnidade = dados.porUnidade || {};
