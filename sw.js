@@ -2,7 +2,7 @@
 // Núcleo da app (index, app.js, app.css): rede primeiro, cópia guardada se não houver ligação.
 // Restantes ficheiros da própria app: mostra logo a cópia guardada e atualiza em segundo plano.
 // Pedidos a outras origens (Firebase, fontes): só usam a cópia guardada, nunca são novamente guardados.
-const CACHE = 'couple-goals-v15';
+const CACHE = 'couple-goals-v16';
 const ARQUIVOS = [
   './',
   './index.html',
