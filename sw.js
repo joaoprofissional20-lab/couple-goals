@@ -1,6 +1,6 @@
 // Service worker "Couple Goals": funciona offline.
 // Estratégia: mostra logo a cópia guardada e atualiza em segundo plano (stale-while-revalidate).
-const CACHE = 'couple-goals-v11';
+const CACHE = 'couple-goals-v12';
 const ARQUIVOS = [
   './',
   './index.html',

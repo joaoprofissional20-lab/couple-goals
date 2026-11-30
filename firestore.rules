@@ -5,5 +5,9 @@ service cloud.firestore {
     match /espacos/{espaco} {
       allow read, write: if espaco in ['João', 'Daniela'];
     }
+    // Compras e promoções partilhadas pelos dois perfis.
+    match /partilhado/{doc} {
+      allow read, write: if doc == 'compras';
+    }
   }
 }
