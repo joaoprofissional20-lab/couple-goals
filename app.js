@@ -5,7 +5,6 @@
   const ESPACOS = ['João', 'Daniela'];
   const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
   const REFEICOES = ['Pequeno-almoço', 'Almoço', 'Lanche', 'Jantar'];
-  const LOJAS = ['Continente', 'Pingo Doce', 'Lidl', 'Minipreço', 'Aldi', 'Outra'];
   const TIPOS_RECEITA = ['Pequeno-almoço', 'Almoço', 'Lanche', 'Jantar', 'Snack'];
   const EQUIPS = ['Bimby', 'Airfryer', 'Fogão', 'Sem equipamento'];
   // Receitas escritas de raiz. Macros por porção: valores aproximados, confirmar com os alimentos reais.
@@ -1047,31 +1046,12 @@
   }
 
   function vCompras() {
-    const hojeIso = hoje();
-    const promos = partilhado.promocoes
-      .map((p, i) => ({ ...p, i }))
-      .filter((p) => !p.validade || p.validade >= hojeIso);
     return `<section class="card"><h2>Lojas online</h2>
       <div class="stack">
         <a class="botao-link" href="https://www.continente.pt" target="_blank" rel="noopener">Continente</a>
         <a class="botao-link" href="https://www.pingodoce.pt" target="_blank" rel="noopener">Pingo Doce</a>
         <a class="botao-link" href="https://www.auchan.pt" target="_blank" rel="noopener">Auchan</a>
       </div>
-    </section>
-    <section class="card"><h2>Promoções</h2>
-      <form data-form="promocao" class="stack">
-        <select name="loja">${LOJAS.map((l) => `<option>${esc(l)}</option>`).join('')}</select>
-        <input name="produto" placeholder="Produto" required>
-        <div class="row">
-          <input name="preco" inputmode="decimal" placeholder="Preço (€)">
-          <input name="validade" type="date" aria-label="Válido até">
-        </div>
-        <button>Adicionar promoção</button>
-      </form>
-      <ul class="lista">${promos.map((p) => `<li>
-        <span><b>${esc(p.produto)}</b> · ${esc(p.loja)}${p.preco ? ' · ' + esc(p.preco) + ' €' : ''}${p.validade ? ' · até ' + esc(p.validade) : ''}</span>
-        <button class="x" data-action="rem-promo" data-i="${p.i}" aria-label="Remover">×</button></li>`).join('')
-        || '<li class="muted">Sem promoções registadas</li>'}</ul>
     </section>
     <section class="card"><h2>Lista de compras</h2>
       <form data-form="compra" class="row"><input name="item" placeholder="Ex.: frango, aveia, banana" required>
@@ -1081,6 +1061,7 @@
         <span class="${c.feito ? 'riscado' : ''}">${esc(c.nome)}</span></label>
         <button class="x" data-action="rem-compra" data-i="${i}" aria-label="Remover">×</button></li>`).join('')
         || '<li class="muted">Lista vazia</li>'}</ul>
+      ${partilhado.compras.length ? '<button class="ghost" data-action="copiar-compras">Copiar lista</button>' : ''}
       ${partilhado.compras.some((c) => c.feito) ? '<button class="ghost" data-action="limpar-compras">Limpar comprados</button>' : ''}
     </section>`;
   }
@@ -1283,7 +1264,14 @@
     }
     if (a === 'rem-compra') { partilhado.compras.splice(Number(b.dataset.i), 1); return mudarPartilhado(); }
     if (a === 'limpar-compras') { partilhado.compras = partilhado.compras.filter((c) => !c.feito); return mudarPartilhado(); }
-    if (a === 'rem-promo') { partilhado.promocoes.splice(Number(b.dataset.i), 1); return mudarPartilhado(); }
+    if (a === 'copiar-compras') {
+      const texto = partilhado.compras.map((c) => '- ' + c.nome).join('\n');
+      navigator.clipboard.writeText(texto).then(
+        () => toast('Lista copiada.'),
+        () => toast('Não foi possível copiar.')
+      );
+      return;
+    }
   }
 
   function onChange(e) {
@@ -1472,19 +1460,6 @@
       dados.refeicoes[dataSel][refeicao].push({ id: 'r:' + r.id, g: Math.round(r.porcao.peso * porcoes) });
       mudar();
       return toast('Receita adicionada a ' + refeicao + '.');
-    }
-
-    if (tipo === 'promocao') {
-      const produto = String(fd.get('produto') || '').trim();
-      if (!produto) return;
-      partilhado.promocoes.push({
-        loja: String(fd.get('loja') || ''),
-        produto,
-        preco: String(fd.get('preco') || '').trim(),
-        validade: String(fd.get('validade') || '')
-      });
-      mudarPartilhado();
-      return toast('Promoção guardada.');
     }
 
     if (tipo === 'compra') {
