@@ -309,3 +309,7 @@ main > *:nth-child(4) { animation-delay: .15s; }
 
 /* Opções em linha dentro de formulários */
 .stack label.check { display: flex; grid-template-columns: none; color: var(--ink); }
+
+/* Receitas sem foto: ilustração com emojis */
+.rec-ilus { display: grid; place-items: center; font-size: 64px; letter-spacing: 8px;
+  background: radial-gradient(circle at 50% 55%, var(--card) 0 34%, var(--card-2) 35% 100%); }

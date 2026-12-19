@@ -903,6 +903,15 @@
     aplicarFiltroReceitas();
   }
 
+  // Receitas sem foto: ilustração com emojis, nas cores do tema
+  const ILUS_RECEITA = {
+    'panquecas-aveia': '🥞🍌', 'iogurte-frutos': '🥣🫐', 'omelete-claras': '🍳🥬', 'overnight-chia': '🫙🍓',
+    'frango-arroz-brocolos': '🍗🍚🥦', 'salmao-forno': '🐟🥔', 'salada-atum-feijao': '🥗🐟', 'caril-grao': '🍛',
+    'maca-amendoim': '🍎🥜', 'sandes-queijo': '🥪🍅', 'smoothie-cacau': '🥤🍌', 'queijo-pepino': '🧀🥒',
+    'sopa-legumes': '🍲🥕', 'tilapia-forno': '🐟🫑', 'frango-airfryer': '🍗🥕', 'omelete-cogumelos': '🍳🍄',
+    'chips-grao': '🫘', 'bolachas-aveia': '🍪🍌', 'pipocas-caseiras': '🍿', 'bolas-tamara': '🍫🥜'
+  };
+
   function vReceitas() {
     const f = filtroReceitas;
     return `<section class="card"><h2>Pesquisar receitas</h2>
@@ -916,7 +925,8 @@
       ${RECEITAS.map((r) => {
         const p = r.porcao;
         return `<section class="card" data-receita="${esc(r.id)}" ${receitaOculta(r) ? 'hidden' : ''}>
-          ${r.id.startsWith('eb-') ? `<img class="rec-foto" src="img/receitas/${esc(r.id)}.jpg" alt="" loading="lazy">` : ''}
+          ${r.id.startsWith('eb-') ? `<img class="rec-foto" src="img/receitas/${esc(r.id)}.jpg" alt="" loading="lazy">`
+            : `<div class="rec-foto rec-ilus" aria-hidden="true">${emo(ILUS_RECEITA[r.id] || '🍽️')}</div>`}
           <h2>${esc(r.nome)}</h2>
           <p class="muted">${emo(EMO_REFEICAO[r.tipo] || '🍴')} ${esc(r.tipo)} · ${emo('⏱️')} ${r.tempo} min · ${esc(r.equip.join(', '))}</p>
           <p class="muted">Por porção (${p.peso} g): ${p.kcal} kcal · P ${p.p} g · H ${p.h} g · G ${p.gord} g</p>
