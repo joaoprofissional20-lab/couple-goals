@@ -1,38 +1,85 @@
-/* Paletas:
-   Claro  -> sage #6B7F6E, moss #A7B8A7, mist #D9E1D9, ivory #F4EFE8, sand #C9BDAF
-   Escuro -> verde-oliva escuro, sage claro e tons de folha
-   Os valores do modo escuro são estimativas visuais da imagem. */
+/* Quatro temas, com as cores escolhidas:
+   azul-noite #0D1B2A com bege #D4BFA7, e bordô #2F0909 com rosa #EACED8, cada um em claro e escuro.
+   As variáveis da casa (--parede, --telhado, ...) servem o ecrã de abertura. */
 
 :root,
-:root[data-tema="claro"] {
-  --bg: #F4EFE8;
-  --card: #FBF9F5;
-  --card-2: #E9EFE6;
-  --ink: #1B2420;
-  --muted: #6B7F6E;
-  --primary: #6B7F6E;
-  --primary-2: #A7B8A7;
-  --on-primary: #FFFFFF;
-  --line: #E2DDD3;
-  --sombra: 0 10px 30px rgba(27, 36, 32, 0.08);
-  --ok: #4F6B57;
-  --alerta: #B5523B;
+:root[data-tema="azul-claro"] {
+  --bg: #D4BFA7; --card: #E5D9CA; --card-2: #C9B59E; --ink: #0D1B2A; --muted: #4F5B6B;
+  --primary: #0D1B2A; --primary-2: #4A6585; --on-primary: #F3EBDD; --line: #BCA992;
+  --sombra: 0 8px 24px rgba(13, 27, 42, 0.08); --ok: #2F5D50; --alerta: #9A3B2E;
+  --parede: #F3EBDD; --telhado: #0D1B2A; --porta: #0D1B2A; --traco: #2a2420; --traco-fora: #2a2420;
+  --vidro: #9fb3c8; --folha: #7d9478; --chao: #000;
+}
+:root[data-tema="azul-escuro"] {
+  --bg: #0D1B2A; --card: #15283D; --card-2: #1E3550; --ink: #E6D8C6; --muted: #9AA6B6;
+  --primary: #D4BFA7; --primary-2: #8A7A68; --on-primary: #0D1B2A; --line: #24405E;
+  --sombra: 0 8px 24px rgba(0, 0, 0, 0.3); --ok: #A9C4A0; --alerta: #E59A84;
+  --parede: #D4BFA7; --telhado: #6A87A8; --porta: #0D1B2A; --traco: #2a2420; --traco-fora: #C9B59E;
+  --vidro: #9fb3c8; --folha: #8fa58a; --chao: #D4BFA7;
+}
+:root[data-tema="bordo-claro"] {
+  --bg: #EACED8; --card: #F4E4EA; --card-2: #DDBCC8; --ink: #2F0909; --muted: #6D4450;
+  --primary: #2F0909; --primary-2: #8A3A4A; --on-primary: #FBF3F5; --line: #D3AEBA;
+  --sombra: 0 8px 24px rgba(47, 9, 9, 0.08); --ok: #3E6B4F; --alerta: #9A2E2E;
+  --parede: #FBF3F5; --telhado: #2F0909; --porta: #2F0909; --traco: #2a1416; --traco-fora: #2a1416;
+  --vidro: #d9b3bf; --folha: #8c9c82; --chao: #000;
+}
+:root[data-tema="bordo-escuro"] {
+  --bg: #2F0909; --card: #3F1414; --card-2: #521C1C; --ink: #F1DDE4; --muted: #B98F98;
+  --primary: #EACED8; --primary-2: #9B6A78; --on-primary: #2F0909; --line: #5C2424;
+  --sombra: 0 8px 24px rgba(0, 0, 0, 0.35); --ok: #B5CBA5; --alerta: #F0A08A;
+  --parede: #EACED8; --telhado: #B05A6C; --porta: #2F0909; --traco: #2a1416; --traco-fora: #E2C2CE;
+  --vidro: #d9b3bf; --folha: #9aa98f; --chao: #EACED8;
 }
 
-:root[data-tema="escuro"] {
-  --bg: #2A332E;
-  --card: #36413A;
-  --card-2: #434F47;
-  --ink: #EEF2EC;
-  --muted: #A9B5AA;
-  --primary: #A8C5A0;
-  --primary-2: #6E8270;
-  --on-primary: #1E2820;
-  --line: #4A5950;
-  --sombra: 0 10px 30px rgba(0, 0, 0, 0.3);
-  --ok: #A8C5A0;
-  --alerta: #E59A84;
+@font-face {
+  font-family: "Beth Ellen";
+  src: url("fonts/beth-ellen-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
 }
+
+/* Emojis em tons sóbrios e claros, a combinar com a app */
+.emo { filter: sepia(.6) saturate(.55) brightness(1.06) contrast(.92); display: inline-block; font-style: normal; }
+
+/* Avatares */
+.av { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--card-2); border: 2px solid var(--bg); flex-shrink: 0; }
+.av.pq { width: 24px; height: 24px; border-width: 1px; }
+.av.gd { width: 96px; height: 96px; border-width: 3px; box-shadow: var(--sombra); }
+.avs { display: flex; }
+.avs .av + .av { margin-left: -10px; }
+
+/* Ecrã de abertura */
+.abertura {
+  position: fixed; inset: 0; z-index: 50; background: var(--bg); color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  transition: opacity .6s ease;
+}
+.abertura.sai { opacity: 0; pointer-events: none; }
+.abertura::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35; mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.55'/></svg>");
+}
+.abertura svg.casa { width: min(62vw, 260px); height: min(62vw, 260px); margin-top: -40px; }
+.abertura .frase { font-family: "Beth Ellen", "Bradley Hand", cursive; font-size: 22px; line-height: 1.7; transform: rotate(-1.5deg); opacity: .9; }
+.abertura .nome { position: absolute; bottom: calc(40px + env(safe-area-inset-bottom)); font-size: 10px; letter-spacing: 4px; text-transform: uppercase; opacity: .55; }
+
+/* Seletor de tema */
+.temas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.temas button { display: flex; align-items: center; justify-content: flex-start; text-align: left; line-height: 1.2; gap: 10px; background: var(--card-2); color: var(--ink); border: 2px solid transparent; border-radius: 18px; padding: 10px 12px; font-weight: 600; font-size: 14px; }
+.temas button.on { border-color: var(--primary); }
+.temas i { width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; }
+
+/* Receitas com foto */
+.rec-foto { display: block; width: calc(100% + 40px); margin: -20px -20px 14px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 28px 28px 0 0; background: var(--card-2); }
+
+/* Despesas por rubrica */
+.pilha { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden; margin: 10px 0 14px; }
+.pilha span { background: var(--primary); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chips button { background: var(--card-2); color: var(--ink); padding: 7px 12px; font-size: 13px; font-weight: 600; }
+.chips button.on { background: var(--primary); color: var(--on-primary); }
+.rubrica { display: flex; align-items: center; gap: 10px; }
+.rubrica .emo { font-size: 18px; width: 24px; text-align: center; }
 
 * { box-sizing: border-box; }
 
@@ -53,6 +100,10 @@ body {
   display: flex; flex-direction: column; align-items: center; gap: 14px;
   padding: 26px 0 6px; text-align: center; position: relative;
 }
+/* Cabeçalho novo: saudação e título à esquerda, avatares à direita */
+.topo { display: flex; justify-content: space-between; align-items: center; padding: 24px 2px 6px; }
+.topo small { display: block; color: var(--muted); font-size: 14px; font-weight: 500; }
+.topo h1 { margin: 2px 0 0; font-size: 28px; }
 .marca { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .avatar {
   width: 64px; height: 64px; border-radius: 22px; box-shadow: var(--sombra);
@@ -203,10 +254,10 @@ button.big { display: block; width: 100%; margin: 10px 0; padding: 18px; font-si
   border-radius: 999px;
   transition: background .25s, color .25s;
 }
-.tabs button svg { transition: transform .2s; }
-.tabs button:hover svg { transform: translateY(-2px); }
+.tabs button .emo { font-size: 20px; line-height: 1.1; transition: transform .2s; }
+.tabs button span { font-size: 10px; letter-spacing: -.01em; }
 .tabs button.on { background: var(--primary); color: var(--on-primary); }
-.tabs button.on svg { animation: salto .45s cubic-bezier(.3, 1.6, .5, 1); }
+.tabs button.on .emo { animation: salto .45s cubic-bezier(.3, 1.6, .5, 1); }
 
 /* ---------- Ecrãs de entrada ---------- */
 .gate { padding-top: 48px; text-align: center; }
@@ -255,3 +306,6 @@ main > *:nth-child(4) { animation-delay: .15s; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Opções em linha dentro de formulários */
+.stack label.check { display: flex; grid-template-columns: none; color: var(--ink); }

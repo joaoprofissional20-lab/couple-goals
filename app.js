@@ -453,6 +453,77 @@
     despesas: svg('<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>')
   };
 
+  // Emojis em tons sóbrios (o filtro está no CSS, classe .emo)
+  const emo = (e) => `<i class="emo" aria-hidden="true">${e}</i>`;
+  const EMO_ABA = { treino: '🏋️', refeicoes: '🥗', compras: '🛒', agenda: '📅', despesas: '💶', perfil: '🏡' };
+  const EMO_REFEICAO = { 'Pequeno-almoço': '🥣', 'Almoço': '🍽️', 'Lanche': '🍎', 'Jantar': '🌙' };
+
+  // Avatares de cada pessoa
+  const avatar = (nome, cls = '') => `<img class="av ${cls}" src="img/avatar-${nome === 'João' ? 'joao' : 'daniela'}.png" alt="${esc(nome)}">`;
+  const ambos = (cls = '') => `<span class="avs">${avatar('João', cls)}${avatar('Daniela', cls)}</span>`;
+
+  // Temas: duas paletas, cada uma em claro e escuro
+  const TEMAS = [
+    ['azul-claro', 'Azul claro', '#D4BFA7', '#0D1B2A'], ['azul-escuro', 'Azul escuro', '#0D1B2A', '#D4BFA7'],
+    ['bordo-claro', 'Bordô claro', '#EACED8', '#2F0909'], ['bordo-escuro', 'Bordô escuro', '#2F0909', '#EACED8']
+  ];
+  function aplicarTema(t) {
+    // Os valores antigos ("claro" e "escuro") passam para a paleta azul.
+    const nome = t === 'escuro' ? 'azul-escuro' : (TEMAS.some((x) => x[0] === t) ? t : 'azul-claro');
+    document.documentElement.dataset.tema = nome;
+    localStorage.setItem('tema', nome);
+    const m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.content = TEMAS.find((x) => x[0] === nome)[2];
+  }
+
+  // Casa desenhada à mão para o ecrã de abertura (cores vêm do tema)
+  const CASA = `<svg class="casa" viewBox="0 0 200 200" aria-hidden="true"><defs>
+    <filter id="mao" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="7" result="r"/><feDisplacementMap in="SourceGraphic" in2="r" scale="3"/></filter>
+    <filter id="fumo" x="-60%" y="-60%" width="220%" height="220%"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="11" result="r"/><feDisplacementMap in="SourceGraphic" in2="r" scale="8" result="d"/><feGaussianBlur in="d" stdDeviation="2.2"/></filter>
+    <filter id="aguarela"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" seed="2"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 -.04"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+    </defs>
+    <g filter="url(#fumo)" fill="var(--parede)"><ellipse cx="128" cy="50" rx="4" ry="3.5" opacity=".45"/><ellipse cx="131" cy="42" rx="6" ry="5" opacity=".38"/><ellipse cx="127" cy="32" rx="8" ry="6.5" opacity=".3"/><ellipse cx="133" cy="21" rx="10" ry="7.5" opacity=".2"/><ellipse cx="141" cy="10" rx="12" ry="8" opacity=".11"/></g>
+    <g transform="rotate(-1 100 110)"><g filter="url(#mao)" stroke="var(--traco)" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+      <ellipse cx="100" cy="164" rx="66" ry="6" fill="var(--chao)" opacity=".14" stroke="none"/>
+      <path d="M122 70 L122 56 L134 56 L134 80" fill="var(--parede)" stroke="var(--traco-fora)"/>
+      <path d="M58 100 L142 100 L143 162 L57 162 Z" fill="var(--parede)"/>
+      <path d="M46 103 L100 58 L154 103 Z" fill="var(--telhado)" stroke="var(--traco-fora)"/>
+      <path d="M62 90 L138 90 M76 78 L124 78 M90 67 L110 67" stroke="var(--parede)" stroke-width="1.2" opacity=".45" fill="none"/>
+      <circle cx="100" cy="86" r="7" fill="var(--vidro)"/>
+      <path d="M100 89.5 L96.8 86.3 A1.9 1.9 0 0 1 100 83.8 A1.9 1.9 0 0 1 103.2 86.3 Z" fill="var(--parede)" stroke="none"/>
+      <rect x="66" y="112" width="20" height="18" rx="2" fill="var(--vidro)"/><path d="M76 112 L76 130 M66 121 L86 121" fill="none"/>
+      <rect x="114" y="112" width="20" height="18" rx="2" fill="var(--vidro)"/><path d="M124 112 L124 130 M114 121 L134 121" fill="none"/>
+      <path d="M90 162 L90 144 A10 10 0 0 1 110 144 L110 162" fill="var(--porta)"/>
+      <circle cx="106" cy="153" r="1.1" fill="var(--parede)" stroke="none"/>
+      <path d="M86 162 L114 162 L113 166 L87 166 Z" fill="var(--parede)"/>
+      <g stroke-width=".9" stroke="var(--traco-fora)">
+        <path d="M161 154 C166 151 167.5 146 165.5 142.5 C164.5 146.5 162.5 149.5 160 151.5 Z" fill="#4a505c"/>
+        <path d="M145 164 C143 156 146 150 153 149.5 C160 150 163 156 161 164 Z" fill="#4a505c"/>
+        <path d="M146 164 L146.5 160 M149 164 L149.5 160.5 M156 164 L155.5 160.5 M159 164 L158.5 160" fill="none" stroke="#c4955a" stroke-width="1.4"/>
+        <path d="M148.5 146 L146.5 136.5 L151 141.5 Z" fill="#b5844d"/><path d="M157.5 146 L159.5 136.5 L155 141.5 Z" fill="#b5844d"/>
+        <path d="M146.5 145 C146.5 139.5 159.5 139.5 159.5 145 C159.5 150 156 152.5 153 152.5 C150 152.5 146.5 150 146.5 145 Z" fill="#c4955a"/>
+        <circle cx="150.6" cy="144.6" r=".9" fill="#1b1b1b" stroke="none"/><circle cx="155.4" cy="144.6" r=".9" fill="#1b1b1b" stroke="none"/>
+        <ellipse cx="153" cy="147.8" rx="1.1" ry=".8" fill="#1b1b1b" stroke="none"/>
+        <path d="M151 140.2 L153 141.4 L155 140.2 L155 142.4 L153 141.4 L151 142.4 Z" fill="var(--vidro)" stroke-width=".7"/>
+      </g>
+      <path d="M36 162 L37 148 M37 152 L33 147" fill="none" stroke="var(--traco-fora)"/>
+      <circle cx="37" cy="146" r="2.6" fill="var(--vidro)"/><circle cx="32.5" cy="145.5" r="2" fill="var(--parede)"/>
+      <path d="M50 162 C50 150 52 140 56 132" fill="none" stroke="var(--traco-fora)"/>
+      <path d="M54 140 C46 138 44 132 46 128 C52 130 55 134 54 140 Z" fill="var(--folha)" stroke="var(--traco-fora)"/>
+      <path d="M52 150 C60 150 63 144 62 140 C56 141 52 145 52 150 Z" fill="var(--folha)"/>
+    </g>
+    <g filter="url(#mao)"><g filter="url(#aguarela)"><path d="M58 100 L142 100 L143 162 L57 162 Z" fill="#000"/><path d="M46 103 L100 58 L154 103 Z" fill="#000"/></g></g>
+    </g></svg>`;
+
+  function mostrarAbertura() {
+    const el = document.createElement('div');
+    el.className = 'abertura';
+    el.innerHTML = `${CASA}<div class="frase">onde o amor vive</div><div class="nome">Couple Goals</div>`;
+    document.body.appendChild(el);
+    setTimeout(() => el.classList.add('sai'), 1800);
+    setTimeout(() => el.remove(), 2500);
+  }
+
   // Semana (segunda a domingo) à volta da data escolhida
   function semana() {
     const base = new Date(dataSel + 'T12:00:00');
@@ -798,7 +869,7 @@
 
   function telaEspaco() {
     return `<section class="gate"><h1>Quem és?</h1>
-      ${ESPACOS.map((s) => `<button class="big" data-action="escolher" data-nome="${esc(s)}">${esc(s)}</button>`).join('')}
+      ${ESPACOS.map((s) => `<button class="big" data-action="escolher" data-nome="${esc(s)}" style="display:flex;align-items:center;justify-content:center;gap:12px">${avatar(s)}${esc(s)}</button>`).join('')}
     </section>`;
   }
 
@@ -845,8 +916,9 @@
       ${RECEITAS.map((r) => {
         const p = r.porcao;
         return `<section class="card" data-receita="${esc(r.id)}" ${receitaOculta(r) ? 'hidden' : ''}>
+          ${r.id.startsWith('eb-') ? `<img class="rec-foto" src="img/receitas/${esc(r.id)}.jpg" alt="" loading="lazy">` : ''}
           <h2>${esc(r.nome)}</h2>
-          <p class="muted">${esc(r.tipo)} · ${r.tempo} min · ${esc(r.equip.join(', '))}</p>
+          <p class="muted">${emo(EMO_REFEICAO[r.tipo] || '🍴')} ${esc(r.tipo)} · ${emo('⏱️')} ${r.tempo} min · ${esc(r.equip.join(', '))}</p>
           <p class="muted">Por porção (${p.peso} g): ${p.kcal} kcal · P ${p.p} g · H ${p.h} g · G ${p.gord} g</p>
           ${r.fonte ? `<p class="muted">Fonte: ${esc(r.fonte)}</p>` : ''}
           <details><summary><b>Ingredientes e preparação</b></summary>
@@ -884,7 +956,7 @@
       <div class="row"><label>Data <input type="date" data-date value="${dataSel}"></label>
         <span class="pill">${DIAS[idx]}</span></div>
       <section class="card">
-        <h2>${esc(nome)}</h2>
+        <h2>${emo('🏋️')} ${esc(nome)}</h2>
         ${origem !== idx ? `<p class="muted">Esta semana, ${DIAS[idx].toLowerCase()} segue o plano de ${DIAS[origem].toLowerCase()}.</p>` : ''}
         ${exercicios.length
           ? `<ul class="lista checklist">${exercicios.map((e, i) => `<li><label>
@@ -976,14 +1048,14 @@
     const lista = todosAlimentos();
     return `
       <div class="row"><label>Data <input type="date" data-date value="${dataSel}"></label></div>
-      <section class="card"><h2>Totais do dia</h2>
+      <section class="card"><h2>${emo('🔥')} Totais do dia</h2>
         ${barra('Calorias', tot.kcal, o.kcal, 'kcal')}
         ${barra('Proteína', tot.p, o.p, 'g')}
         ${barra('Hidratos', tot.h, o.h, 'g')}
         ${barra('Gordura', tot.g, o.g, 'g')}
       </section>
       ${REFEICOES.map((r) => `
-        <section class="card"><h2>${esc(r)}</h2>
+        <section class="card"><h2>${emo(EMO_REFEICAO[r] || '🍴')} ${esc(r)}</h2>
           <ul class="lista">${(dia[r] || []).map((it, i) => {
             const f = lista.find((a) => a.id === it.id);
             const kcal = f ? Math.round((f.kcal * it.g) / 100) : 0;
@@ -1046,14 +1118,14 @@
   }
 
   function vCompras() {
-    return `<section class="card"><h2>Lojas online</h2>
+    return `<section class="card"><h2>${emo('🏪')} Lojas online</h2>
       <div class="stack">
         <a class="botao-link" href="https://www.continente.pt" target="_blank" rel="noopener">Continente</a>
         <a class="botao-link" href="https://www.pingodoce.pt" target="_blank" rel="noopener">Pingo Doce</a>
         <a class="botao-link" href="https://www.auchan.pt" target="_blank" rel="noopener">Auchan</a>
       </div>
     </section>
-    <section class="card"><h2>Lista de compras</h2>
+    <section class="card"><h2>${emo('📝')} Lista de compras</h2>
       <form data-form="compra" class="row"><input name="item" placeholder="Ex.: frango, aveia, banana" required>
         <button>Adicionar</button></form>
       <ul class="lista">${partilhado.compras.map((c, i) => `<li>
@@ -1068,17 +1140,16 @@
 
   function vPerfil() {
     const o = dados.objetivos;
-    const escuro = document.documentElement.dataset.tema === 'escuro';
+    const atual = document.documentElement.dataset.tema;
     return `${cardInstalar()}
       <section class="card perfil-topo">
-        <img class="avatar" src="icons/icon-192.png" alt="">
+        ${avatar(espaco, 'gd')}
         <h2>${esc(espaco)}</h2>
         <p class="muted">Esta é a tua conta neste telemóvel.</p>
         <button class="ghost" data-action="trocar">Trocar de pessoa</button>
       </section>
-      <section class="card"><h2>Aparência</h2>
-        <p class="muted">Modo atual: ${escuro ? 'escuro' : 'claro'}.</p>
-        <button data-action="tema">${escuro ? 'Mudar para modo claro' : 'Mudar para modo escuro'}</button>
+      <section class="card"><h2>${emo('🎨')} Aparência</h2>
+        <div class="temas">${TEMAS.map(([k, l, f, a]) => `<button type="button" data-action="tema" data-t="${k}" class="${atual === k ? 'on' : ''}"><i style="background:linear-gradient(135deg, ${f} 50%, ${a} 50%)"></i>${l}</button>`).join('')}</div>
       </section>
       <section class="card"><h2>Corpo e objetivo</h2>
         <form data-form="perfil" class="stack">
@@ -1093,12 +1164,41 @@
   }
 
   // ---------- Agenda partilhada ----------
-  const CATEGORIAS = ['Casa', 'Alimentação', 'Transportes', 'Saúde', 'Lazer', 'Subscrições e serviços', 'Outros'];
-  const DESPESAS_FREQUENTES = [
-    { d: 'Comida', c: 'Alimentação' }, { d: 'Coverflex', c: 'Alimentação' }, { d: 'Nespresso', c: 'Alimentação' },
-    { d: 'Meo', c: 'Subscrições e serviços' }, { d: 'Via Verde', c: 'Transportes' }, { d: 'Combustível', c: 'Transportes' },
-    { d: 'Luz', c: 'Casa' }, { d: 'Água', c: 'Casa' }, { d: 'Gás', c: 'Casa' }, { d: 'Gym', c: 'Saúde' }
+  // Rubricas das despesas. Fixas: casa, ginásio, carro. Variáveis: as restantes.
+  // "chaves" são palavras da descrição que escolhem a rubrica automaticamente.
+  const RUBRICAS_BASE = [
+    { nome: 'Casa', emo: '🏠', tipo: 'fixa', chaves: ['luz', 'agua', 'gas', 'renda', 'meo', 'internet', 'condominio', 'edp', 'epal', 'nos', 'vodafone'] },
+    { nome: 'Ginásio', emo: '💪', tipo: 'fixa', chaves: ['gym', 'ginasio', 'fitness', 'muay'] },
+    { nome: 'Carro', emo: '🚗', tipo: 'fixa', chaves: ['combustivel', 'gasolina', 'gasoleo', 'via verde', 'portagem', 'seguro', 'oficina', 'estacionamento', 'galp', 'repsol', 'carro'] },
+    { nome: 'Supermercado', emo: '🛒', tipo: 'variavel', chaves: ['supermercado', 'continente', 'pingo doce', 'auchan', 'lidl', 'aldi', 'minipreco', 'mercadona', 'comida', 'mercearia', 'talho', 'fruta'] },
+    { nome: 'Refeições', emo: '🍽️', tipo: 'variavel', chaves: ['coverflex', 'restaurante', 'jantar', 'almoco', 'uber eats', 'glovo', 'bolt food', 'take away'] },
+    { nome: 'Café', emo: '☕', tipo: 'variavel', chaves: ['nespresso', 'cafe', 'pastelaria'] },
+    { nome: 'Compras', emo: '🛍️', tipo: 'variavel', chaves: ['compras', 'zara', 'amazon', 'roupa', 'ikea', 'worten', 'fnac', 'primark', 'decathlon'] },
+    { nome: 'Saúde', emo: '🩺', tipo: 'variavel', chaves: ['farmacia', 'medico', 'consulta', 'dentista', 'analises'] },
+    { nome: 'Lazer', emo: '🎬', tipo: 'variavel', chaves: ['cinema', 'netflix', 'spotify', 'viagem', 'hotel', 'concerto', 'bilhete'] },
+    { nome: 'Outros', emo: '🧾', tipo: 'variavel', chaves: [] }
   ];
+  // Rubricas da app mais as que criarem (guardadas nas despesas partilhadas). "Outros" fica sempre no fim.
+  const rubricas = () => {
+    const extra = (contas.categorias || []).filter((c) => c && c.nome && !RUBRICAS_BASE.some((b) => b.nome === c.nome));
+    return [...RUBRICAS_BASE.slice(0, -1), ...extra.map((c) => ({ ...c, chaves: [] })), RUBRICAS_BASE[RUBRICAS_BASE.length - 1]];
+  };
+  const rubrica = (nome) => rubricas().find((r) => r.nome === nome) || RUBRICAS_BASE[RUBRICAS_BASE.length - 1];
+  // Despesas antigas, gravadas com as categorias anteriores, passam para a rubrica equivalente.
+  const ANTIGAS = { 'Alimentação': 'Supermercado', 'Comida': 'Supermercado', 'Transportes': 'Carro', 'Subscrições e serviços': 'Casa', 'Telecomunicações': 'Casa' };
+  const rubricaDe = (x) => rubrica(ANTIGAS[x.categoria] || x.categoria).nome;
+  // Escolhe a rubrica pela descrição: primeiro o que já usaram antes para a mesma descrição, depois as palavras-chave.
+  function autoRubrica(descricao) {
+    const d = semAcento(descricao);
+    if (!d) return '';
+    const aprendida = (contas.aprendidas || {})[d];
+    if (aprendida && rubricas().some((r) => r.nome === aprendida)) return aprendida;
+    const r = rubricas().find((x) => x.chaves.some((k) => d.includes(k)) || semAcento(x.nome) === d);
+    return r ? r.nome : '';
+  }
+  const DESPESAS_FREQUENTES = ['Supermercado', 'Coverflex', 'Nespresso', 'Meo', 'Luz', 'Água', 'Gás', 'Ginásio', 'Combustível', 'Via Verde'];
+  let filtroRubrica = '';
+  let subDesp = 'despesas'; // 'despesas' ou 'conjunta'
   const eur = (v) => (Math.round((Number(v) || 0) * 100) / 100).toFixed(2).replace('.', ',') + ' €';
 
   function segRefeicoes() {
@@ -1121,17 +1221,19 @@
         <textarea name="notas" rows="2" placeholder="Notas (opcional)"></textarea>
         <button>Adicionar à agenda</button>
       </form></section>
-      <section class="card"><h2>Próximos</h2>
+      <section class="card"><h2>${emo('🗓️')} Próximos</h2>
         <ul class="lista">${futuros.map(item).join('') || '<li class="muted">Sem eventos marcados</li>'}</ul></section>
       ${passados.length ? `<details class="card"><summary><b>Passados</b></summary><ul class="lista">${passados.map(item).join('')}</ul></details>` : ''}`;
   }
 
   // ---------- Despesas partilhadas ----------
+  const CONJUNTA = 'Conta conjunta';
   // Saldo positivo: Daniela deve a João. Negativo: João deve a Daniela.
+  // Só contam as despesas pagas por um e divididas pelos 2. As pagas pela conta conjunta não mexem no saldo.
   function saldoContas(itens, acertos) {
     let s = 0;
     (itens || []).forEach((x) => {
-      if (!x.dividir) return;
+      if (!x.dividir || x.pagou === CONJUNTA) return;
       const metade = num(x.valor) / 2;
       s += x.pagou === 'João' ? metade : -metade;
     });
@@ -1139,41 +1241,123 @@
     return s;
   }
 
+  function segDespesas() {
+    return `<div class="row">${[['despesas', 'Despesas'], ['conjunta', 'Conta conjunta']].map(([k, l]) =>
+      `<button type="button" data-action="sub-desp" data-v="${k}" class="${subDesp === k ? '' : 'ghost'}">${l}</button>`).join('')}</div>`;
+  }
+
   function vDespesas() {
     const itens = contas.itens || [];
     const doMes = itens.filter((x) => String(x.data).slice(0, 7) === mesDespesas).sort((a, b) => String(b.data).localeCompare(String(a.data)));
     const total = doMes.reduce((s, x) => s + num(x.valor), 0);
-    const porCat = CATEGORIAS.map((c) => [c, doMes.filter((x) => x.categoria === c).reduce((s, x) => s + num(x.valor), 0)]).filter(([, v]) => v > 0);
+    const porCat = rubricas().map((r) => [r, doMes.filter((x) => rubricaDe(x) === r.nome).reduce((s, x) => s + num(x.valor), 0)])
+      .filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+    const fixas = porCat.filter(([r]) => r.tipo === 'fixa');
+    const variaveis = porCat.filter(([r]) => r.tipo !== 'fixa');
+    const soma = (l) => l.reduce((s, [, v]) => s + v, 0);
+    if (filtroRubrica && !porCat.some(([r]) => r.nome === filtroRubrica)) filtroRubrica = '';
+    const visiveis = doMes.filter((x) => !filtroRubrica || rubricaDe(x) === filtroRubrica);
     const s = saldoContas(itens, contas.acertos);
     const emDia = Math.abs(s) < 0.005;
     const saldoTxt = emDia ? 'Estão em dia.' : s > 0 ? `Daniela deve ${eur(s)} a João.` : `João deve ${eur(-s)} a Daniela.`;
     const devedor = s > 0 ? 'Daniela' : 'João';
+    const linhas = (l) => l.map(([r, v]) => `<li><span class="rubrica">${emo(r.emo)}<span>${esc(r.nome)}</span></span><span>${eur(v)} · ${Math.round(v / total * 100)}%</span></li>`).join('');
+    const extra = (contas.categorias || []);
+    const divisao = (x) => x.pagou === CONJUNTA ? 'conta conjunta' : (x.dividir ? 'dividida pelos 2' : `só ${esc(x.pagou)}`);
     return `
       <div class="row"><label>Mês <input type="month" data-mes value="${esc(mesDespesas)}"></label></div>
-      <section class="card"><h2>Saldo</h2>
+      <section class="card"><h2>${emo('⚖️')} Saldo entre os dois</h2>
         <p><b>${saldoTxt}</b></p>
         ${emDia ? '' : `<button data-action="acertar" data-de="${devedor}" data-valor="${Math.abs(s).toFixed(2)}">Registar acerto de ${eur(Math.abs(s))}</button>`}
       </section>
-      <section class="card"><h2>Despesas de ${esc(mesDespesas)}</h2>
+      <section class="card"><h2>${emo('📊')} Onde gastámos</h2>
         <p class="muted">Total do mês: <b>${eur(total)}</b></p>
-        <ul class="lista">${porCat.map(([c, v]) => `<li><span>${esc(c)}</span><span>${eur(v)}</span></li>`).join('') || '<li class="muted">Sem despesas neste mês</li>'}</ul>
+        ${total > 0 ? `<div class="pilha">${porCat.map(([, v], i) => `<span style="width:${(v / total * 100).toFixed(1)}%;opacity:${Math.max(0.25, 1 - i * 0.12).toFixed(2)}"></span>`).join('')}</div>` : ''}
+        ${porCat.length ? `
+          <div class="row" style="margin:6px 0"><b>${emo('📌')} Fixas</b><b>${eur(soma(fixas))}</b></div>
+          <ul class="lista">${linhas(fixas) || '<li class="muted">Sem despesas fixas neste mês</li>'}</ul>
+          <div class="row" style="margin:6px 0"><b>${emo('🔄')} Variáveis</b><b>${eur(soma(variaveis))}</b></div>
+          <ul class="lista">${linhas(variaveis) || '<li class="muted">Sem despesas variáveis neste mês</li>'}</ul>`
+          : '<p class="muted">Sem despesas neste mês.</p>'}
       </section>
-      <section class="card"><h2>Nova despesa</h2>
-        <div class="row">${DESPESAS_FREQUENTES.map((f) => `<button type="button" class="ghost" data-action="frequente" data-d="${esc(f.d)}" data-c="${esc(f.c)}">${esc(f.d)}</button>`).join('')}</div>
+      <section class="card"><h2>${emo('➕')} Nova despesa</h2>
+        <div class="chips">${DESPESAS_FREQUENTES.map((d) => `<button type="button" data-action="frequente" data-d="${esc(d)}">${esc(d)}</button>`).join('')}</div>
         <form data-form="despesa" class="stack">
-          <input name="descricao" placeholder="Descrição" required>
+          <input name="descricao" placeholder="Descrição (ex.: Continente, Luz, Ginásio)" required autocomplete="off">
           <div class="row"><input name="valor" inputmode="decimal" placeholder="Valor (€)" required><input name="data" type="date" value="${hoje()}" required></div>
-          <div class="row">
-            <label>Pagou <select name="pagou"><option>João</option><option>Daniela</option></select></label>
-            <label>Categoria <select name="categoria">${CATEGORIAS.map((c) => `<option>${esc(c)}</option>`).join('')}</select></label>
+          <label>Rubrica <small class="muted">(escolhida pela descrição, podes mudar)</small>
+            <select name="categoria">${rubricas().map((r) => `<option value="${esc(r.nome)}">${r.emo} ${esc(r.nome)} · ${r.tipo === 'fixa' ? 'fixa' : 'variável'}</option>`).join('')}</select></label>
+          <label>Quem pagou <select name="pagou"><option>João</option><option>Daniela</option><option>${CONJUNTA}</option></select></label>
+          <div class="chips">
+            <label class="check"><input type="radio" name="divisao" value="dividir" checked> Dividida pelos 2</label>
+            <label class="check"><input type="radio" name="divisao" value="so"> Só de quem pagou</label>
           </div>
-          <label class="check"><input type="checkbox" name="dividir" checked> Dividir 50/50</label>
           <button>Adicionar despesa</button>
         </form>
       </section>
-      <section class="card"><h2>Lista do mês</h2>
-        <ul class="lista">${doMes.map((x) => `<li><span><b>${esc(x.descricao)}</b><br><small>${esc(x.data)} · ${esc(x.categoria)} · pagou ${esc(x.pagou)} · ${x.dividir ? 'dividida' : 'não dividida'}</small></span>
-          <span>${eur(x.valor)} <button class="x" data-action="rem-despesa" data-id="${esc(x.id)}" aria-label="Remover">×</button></span></li>`).join('') || '<li class="muted">Sem despesas neste mês</li>'}</ul>
+      <section class="card"><h2>${emo('🧾')} Lista do mês</h2>
+        ${porCat.length > 1 ? `<div class="chips"><button type="button" data-action="filtro-rubrica" data-r="" class="${filtroRubrica ? '' : 'on'}">Todas</button>${porCat.map(([r]) => `<button type="button" data-action="filtro-rubrica" data-r="${esc(r.nome)}" class="${filtroRubrica === r.nome ? 'on' : ''}">${emo(r.emo)} ${esc(r.nome)}</button>`).join('')}</div>` : ''}
+        <ul class="lista">${visiveis.map((x) => `<li><span class="rubrica">${emo(rubrica(rubricaDe(x)).emo)}<span><b>${esc(x.descricao)}</b><br><small>${esc(x.data)} · ${esc(rubricaDe(x))} · ${divisao(x)}</small></span></span>
+          <span class="rubrica">${x.pagou === CONJUNTA ? emo('🏦') : avatar(x.pagou, 'pq')} ${eur(x.valor)} <button class="x" data-action="rem-despesa" data-id="${esc(x.id)}" aria-label="Remover">×</button></span></li>`).join('') || '<li class="muted">Sem despesas neste mês</li>'}</ul>
+      </section>
+      <details class="card"><summary>${emo('🏷️')} Rubricas</summary>
+        <p class="muted">Fixas: ${RUBRICAS_BASE.filter((r) => r.tipo === 'fixa').map((r) => r.nome).join(', ')}${extra.filter((c) => c.tipo === 'fixa').map((c) => ', ' + esc(c.nome)).join('')}. As restantes são variáveis.</p>
+        ${extra.length ? `<ul class="lista">${extra.map((c, i) => `<li><span class="rubrica">${emo(c.emo || '🏷️')}<span>${esc(c.nome)} · ${c.tipo === 'fixa' ? 'fixa' : 'variável'}</span></span>
+          <button class="x" data-action="rem-rubrica" data-i="${i}" aria-label="Remover">×</button></li>`).join('')}</ul>` : ''}
+        <form data-form="rubrica" class="stack">
+          <div class="row"><input name="emo" placeholder="Emoji" maxlength="4" style="max-width:90px"><input name="nome" placeholder="Nova rubrica (ex.: Casamento)" required></div>
+          <select name="tipo"><option value="variavel">Variável</option><option value="fixa">Fixa</option></select>
+          <button>Adicionar rubrica</button>
+        </form>
+      </details>`;
+  }
+
+  // Conta conjunta: depósitos dos dois, pagamentos, despesas pagas pela conta e poupança.
+  function vConjunta() {
+    const c = contas.conjunta || {};
+    const mov = (c.movimentos || []).slice().sort((a, b) => String(b.data).localeCompare(String(a.data)));
+    const somaTipo = (t, quem) => mov.filter((m) => m.tipo === t && (!quem || m.quem === quem)).reduce((s, m) => s + num(m.valor), 0);
+    const pagasPelaConta = (contas.itens || []).filter((x) => x.pagou === CONJUNTA).reduce((s, x) => s + num(x.valor), 0);
+    const poupanca = somaTipo('para-poupanca') - somaTipo('da-poupanca');
+    const saldo = somaTipo('deposito') - somaTipo('pagamento') - poupanca - pagasPelaConta;
+    const p = c.poupanca || {};
+    const objetivo = num(p.objetivo);
+    const pct = objetivo ? Math.min(100, Math.round(poupanca / objetivo * 100)) : 0;
+    const NOMES = { deposito: 'Depósito', pagamento: 'Pagamento', 'para-poupanca': 'Para a poupança', 'da-poupanca': 'Da poupança' };
+    const EMOS = { deposito: '⬇️', pagamento: '⬆️', 'para-poupanca': '🐷', 'da-poupanca': '↩️' };
+    return `
+      <section class="card"><h2>${emo('🏦')} Conta conjunta</h2>
+        <p class="muted">Saldo disponível</p>
+        <p style="font-size:32px;font-weight:800;margin:0 0 6px">${eur(saldo)}</p>
+        <div class="row" style="margin:6px 0">
+          <span class="rubrica">${avatar('João', 'pq')} <small class="muted">depositou ${eur(somaTipo('deposito', 'João'))}</small></span>
+          <span class="rubrica">${avatar('Daniela', 'pq')} <small class="muted">depositou ${eur(somaTipo('deposito', 'Daniela'))}</small></span>
+        </div>
+        ${pagasPelaConta ? `<p class="muted">Despesas pagas pela conta: ${eur(pagasPelaConta)}</p>` : ''}
+      </section>
+      <section class="card"><h2>${emo('🐷')} Poupança${p.nome ? ': ' + esc(p.nome) : ''}</h2>
+        <p style="font-size:26px;font-weight:800;margin:0">${eur(poupanca)}${objetivo ? ` <small class="muted" style="font-size:15px;font-weight:500">de ${eur(objetivo)}</small>` : ''}</p>
+        ${objetivo ? `<div class="trilho"><i style="width:${pct}%"></i></div><p class="muted">${pct}% do objetivo</p>` : ''}
+        <details><summary><b>Definir objetivo</b></summary>
+          <form data-form="poupanca" class="stack" style="margin-top:10px">
+            <input name="nome" placeholder="Para quê? (ex.: Viagem, Casa)" value="${esc(p.nome || '')}">
+            <input name="objetivo" inputmode="decimal" placeholder="Objetivo (€)" value="${objetivo || ''}">
+            <button>Guardar objetivo</button>
+          </form>
+        </details>
+      </section>
+      <section class="card"><h2>${emo('➕')} Novo movimento</h2>
+        <form data-form="movimento" class="stack">
+          <select name="tipo">${Object.entries(NOMES).map(([k, l]) => `<option value="${k}">${EMOS[k]} ${l}</option>`).join('')}</select>
+          <div class="row"><input name="valor" inputmode="decimal" placeholder="Valor (€)" required><input name="data" type="date" value="${hoje()}" required></div>
+          <div class="row"><input name="descricao" placeholder="Descrição (opcional)"><select name="quem"><option>João</option><option>Daniela</option></select></div>
+          <button>Adicionar movimento</button>
+        </form>
+        <p class="muted">Para uma despesa paga pela conta, usa "Quem pagou: Conta conjunta" em Despesas.</p>
+      </section>
+      <section class="card"><h2>${emo('🧾')} Movimentos</h2>
+        <ul class="lista">${mov.map((m) => `<li><span class="rubrica">${emo(EMOS[m.tipo] || '•')}<span><b>${esc(NOMES[m.tipo] || m.tipo)}${m.descricao ? ' · ' + esc(m.descricao) : ''}</b><br><small>${esc(m.data)}${m.tipo === 'deposito' ? ' · ' + esc(m.quem) : ''}</small></span></span>
+          <span>${eur(m.valor)} <button class="x" data-action="rem-movimento" data-id="${esc(m.id)}" aria-label="Remover">×</button></span></li>`).join('') || '<li class="muted">Ainda sem movimentos. Quando abrirem a conta, registem aqui os depósitos.</li>'}</ul>
       </section>`;
   }
 
@@ -1181,7 +1365,7 @@
     if (tab === 'treino') return vTreino();
     if (tab === 'refeicoes') return segRefeicoes() + (subRef === 'receitas' ? vReceitas() : vRefeicoes());
     if (tab === 'agenda') return vAgenda();
-    if (tab === 'despesas') return vDespesas();
+    if (tab === 'despesas') return segDespesas() + (subDesp === 'conjunta' ? vConjunta() : vDespesas());
     if (tab === 'perfil') return vPerfil();
     return vCompras();
   }
@@ -1194,10 +1378,11 @@
     if (!espaco) { root.innerHTML = telaEspaco(); return; }
     const abas = [['treino', 'Treino'], ['refeicoes', 'Refeições'], ['compras', 'Compras'], ['agenda', 'Agenda'], ['despesas', 'Despesas'], ['perfil', 'Perfil']];
     root.innerHTML = `
-      <header class="top"><div class="marca"><img class="avatar" src="icons/icon-192.png" alt=""><small>${saudacao()}, ${esc(espaco)} 👋</small><strong>Couple Goals</strong></div>
+      <header class="topo"><div><small>${saudacao()}, ${esc(espaco)} ${emo('👋')}</small><h1>${esc(abas.find(([k]) => k === tab)[1])}</h1></div>
+        ${['compras', 'agenda', 'despesas'].includes(tab) ? ambos() : avatar(espaco)}
       </header>
       <main>${conteudo()}</main>
-      <nav class="tabs">${abas.map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}" aria-label="${l}">${ICONES[k]}<span>${l}</span></button>`).join('')}</nav>`;
+      <nav class="tabs">${abas.map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}" aria-label="${l}">${emo(EMO_ABA[k])}<span>${l}</span></button>`).join('')}</nav>`;
   }
 
   // ---------- Eventos ----------
@@ -1212,10 +1397,19 @@
     if (a === 'escolher') return abrirEspaco(b.dataset.nome);
     if (a === 'escolher-alimento') return escolherAlimento(b);
     if (a === 'sub-ref') { subRef = b.dataset.v; return render(); }
+    if (a === 'filtro-rubrica') { filtroRubrica = b.dataset.r; return render(); }
+    if (a === 'sub-desp') { subDesp = b.dataset.v; return render(); }
     if (a === 'frequente') {
       const form = document.querySelector('[data-form="despesa"]');
-      if (form) { form.descricao.value = b.dataset.d; form.categoria.value = b.dataset.c; form.valor.focus(); }
+      if (form) { form.descricao.value = b.dataset.d; const r = autoRubrica(b.dataset.d); if (r) form.categoria.value = r; delete form.categoria.dataset.manual; form.valor.focus(); }
       return;
+    }
+    if (a === 'rem-rubrica') { (contas.categorias || []).splice(Number(b.dataset.i), 1); return gravarDoc('despesas', contas); }
+    if (a === 'rem-movimento') {
+      const c = contas.conjunta || {};
+      c.movimentos = (c.movimentos || []).filter((m) => m.id !== b.dataset.id);
+      contas.conjunta = c;
+      return gravarDoc('despesas', contas);
     }
     if (a === 'rem-evento') { agenda.eventos = (agenda.eventos || []).filter((x) => x.id !== b.dataset.id); return gravarDoc('agenda', agenda); }
     if (a === 'rem-despesa') { contas.itens = (contas.itens || []).filter((x) => x.id !== b.dataset.id); return gravarDoc('despesas', contas); }
@@ -1245,9 +1439,7 @@
       return render();
     }
     if (a === 'tema') {
-      const novo = document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro';
-      document.documentElement.dataset.tema = novo;
-      localStorage.setItem('tema', novo);
+      aplicarTema(b.dataset.t);
       return render();
     }
     if (a === 'trocar') {
@@ -1373,14 +1565,52 @@
       const valor = num(fd.get('valor'));
       if (!descricao) return toast('Escreve a descrição.');
       if (!valor) return toast('Indica o valor.');
+      const categoria = String(fd.get('categoria') || 'Outros');
+      const pagou = String(fd.get('pagou') || 'João');
       contas.itens = contas.itens || [];
       contas.itens.push({
         id: 'd' + Date.now(), descricao, valor,
-        data: String(fd.get('data') || hoje()), pagou: String(fd.get('pagou') || 'João'),
-        categoria: String(fd.get('categoria') || 'Outros'), dividir: fd.get('dividir') !== null
+        data: String(fd.get('data') || hoje()), pagou,
+        categoria, dividir: pagou !== CONJUNTA && fd.get('divisao') !== 'so'
       });
+      // A app aprende: da próxima vez, a mesma descrição vai para a mesma rubrica.
+      contas.aprendidas = contas.aprendidas || {};
+      contas.aprendidas[semAcento(descricao)] = categoria;
       gravarDoc('despesas', contas);
       return toast('Despesa guardada.');
+    }
+
+    if (tipo === 'rubrica') {
+      const nome = String(fd.get('nome') || '').trim();
+      if (!nome) return toast('Escreve o nome da rubrica.');
+      if (rubricas().some((r) => semAcento(r.nome) === semAcento(nome))) return toast('Essa rubrica já existe.');
+      contas.categorias = contas.categorias || [];
+      contas.categorias.push({ nome, emo: String(fd.get('emo') || '').trim() || '🏷️', tipo: fd.get('tipo') === 'fixa' ? 'fixa' : 'variavel' });
+      gravarDoc('despesas', contas);
+      return toast('Rubrica adicionada.');
+    }
+
+    if (tipo === 'poupanca') {
+      const c = contas.conjunta || {};
+      c.poupanca = { nome: String(fd.get('nome') || '').trim(), objetivo: num(fd.get('objetivo')) };
+      contas.conjunta = c;
+      gravarDoc('despesas', contas);
+      return toast('Objetivo guardado.');
+    }
+
+    if (tipo === 'movimento') {
+      const valor = num(fd.get('valor'));
+      if (!valor) return toast('Indica o valor.');
+      const c = contas.conjunta || {};
+      c.movimentos = c.movimentos || [];
+      c.movimentos.push({
+        id: 'm' + Date.now(), tipo: String(fd.get('tipo') || 'deposito'), valor,
+        data: String(fd.get('data') || hoje()), quem: String(fd.get('quem') || 'João'),
+        descricao: String(fd.get('descricao') || '').trim()
+      });
+      contas.conjunta = c;
+      gravarDoc('despesas', contas);
+      return toast('Movimento guardado.');
     }
 
     if (tipo === 'comida') {
@@ -1482,7 +1712,8 @@
 
   // ---------- Arranque ----------
   function init() {
-    document.documentElement.dataset.tema = localStorage.getItem('tema') === 'escuro' ? 'escuro' : 'claro';
+    aplicarTema(localStorage.getItem('tema'));
+    mostrarAbertura();
     ligarPartilhado();
     ligarDoc('agenda', { eventos: [] }, (d) => { agenda = d; });
     ligarDoc('despesas', { itens: [], acertos: [] }, (d) => { contas = d; });
@@ -1491,6 +1722,17 @@
     document.addEventListener('click', onClick);
     document.addEventListener('change', onChange);
     document.addEventListener('input', onFiltro);
+    // Despesas: escolhe a rubrica pela descrição, a menos que a tenham mudado à mão.
+    document.addEventListener('input', (e) => {
+      const f = e.target.form;
+      if (!f || f.dataset.form !== 'despesa' || e.target.name !== 'descricao' || f.categoria.dataset.manual) return;
+      const r = autoRubrica(e.target.value);
+      if (r) f.categoria.value = r;
+    });
+    document.addEventListener('change', (e) => {
+      const f = e.target.form;
+      if (f && f.dataset.form === 'despesa' && e.target.name === 'categoria') f.categoria.dataset.manual = '1';
+    });
     document.addEventListener('submit', onSubmit);
 
     document.addEventListener('visibilitychange', onVisibilidade);
