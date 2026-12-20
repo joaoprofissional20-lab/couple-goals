@@ -524,13 +524,13 @@
     <g filter="url(#mao)"><g filter="url(#aguarela)"><path d="M58 100 L142 100 L143 162 L57 162 Z" fill="#000"/><path d="M46 103 L100 58 L154 103 Z" fill="#000"/></g></g>
     </g></svg>`;
 
+  // O ecrã de abertura já vem no index.html (aparece no mesmo instante que o arranque do telemóvel).
+  // Aqui só se tira, depois de a casa crescer e a frase aparecer.
   function mostrarAbertura() {
-    const el = document.createElement('div');
-    el.className = 'abertura';
-    el.innerHTML = `${CASA}<div class="frase">onde o amor vive</div><div class="nome">Couple Goals</div>`;
-    document.body.appendChild(el);
-    setTimeout(() => el.classList.add('sai'), 1800);
-    setTimeout(() => el.remove(), 2500);
+    const el = document.getElementById('abertura');
+    if (!el) return;
+    setTimeout(() => el.classList.add('sai'), 2000);
+    setTimeout(() => el.remove(), 2700);
   }
 
   // Semana (segunda a domingo) à volta da data escolhida
@@ -1281,7 +1281,7 @@
     info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'),
     sair: svg('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>')
   };
-  const VERSAO = 'v32';
+  const VERSAO = 'v33';
   // Ecrãs de definições e para onde volta a seta
   const DEF_ECRAS = {
     definicoes: { titulo: 'Definições', volta: 'perfil' },
@@ -2198,7 +2198,7 @@
   // ---------- Arranque ----------
   function init() {
     aplicarTema(localStorage.getItem('tema'));
-    if (localStorage.getItem('abertura') !== '0') mostrarAbertura();
+    mostrarAbertura();
     ligarPartilhado();
     ligarDoc('agenda', { eventos: [] }, (d) => { agenda = d; });
     ligarDoc('despesas', { itens: [], acertos: [] }, (d) => { contas = d; });

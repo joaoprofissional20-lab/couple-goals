@@ -59,8 +59,14 @@
   content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35; mix-blend-mode: soft-light;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.55'/></svg>");
 }
-.abertura svg.casa { width: min(62vw, 260px); height: min(62vw, 260px); margin-top: -40px; }
-.abertura .frase { font-family: "Beth Ellen", "Bradley Hand", cursive; font-size: 22px; line-height: 1.7; transform: rotate(-1.5deg); opacity: .9; }
+.abertura svg.casa { position: absolute; left: 50%; width: 178px; height: 178px; top: calc(50% - 87px); transform: translateX(-50%);
+  animation: casaCresce .8s .25s cubic-bezier(.3, .9, .3, 1) forwards; }
+.abertura .frase { position: absolute; left: 0; right: 0; top: calc(50% + 78px); text-align: center;
+  font-family: "Beth Ellen", "Bradley Hand", cursive; font-size: 22px; line-height: 1.7; transform: rotate(-1.5deg);
+  opacity: 0; animation: fraseAparece .6s .75s ease forwards; }
+/* Começa igual ao ícone no arranque do telemóvel (mesmo tamanho, mesmo centro) e cresce até à posição final */
+@keyframes casaCresce { to { width: 255px; height: 255px; top: calc(50% - 190px); } }
+@keyframes fraseAparece { to { opacity: .9; } }
 .abertura .nome { position: absolute; bottom: calc(40px + env(safe-area-inset-bottom)); font-size: 10px; letter-spacing: 4px; text-transform: uppercase; opacity: .55; }
 
 /* Seletor de tema */
@@ -472,3 +478,7 @@ input[type=file] { padding: 10px 14px; font-size: 14px; }
 .bolas-tema button { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid var(--line); }
 .bolas-tema button.on { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--primary); }
 .interruptor { display: inline-block; }
+@media (prefers-reduced-motion: reduce) {
+  .abertura svg.casa { width: 255px; height: 255px; top: calc(50% - 190px); }
+  .abertura .frase { opacity: .9; }
+}
