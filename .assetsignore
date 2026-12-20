@@ -3,3 +3,4 @@ wrangler.toml
 firestore.rules
 LEIA-ME.md
 firebase-config.js
+manifest.json

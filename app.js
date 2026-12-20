@@ -1281,7 +1281,7 @@
     info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'),
     sair: svg('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>')
   };
-  const VERSAO = 'v31';
+  const VERSAO = 'v32';
   // Ecrãs de definições e para onde volta a seta
   const DEF_ECRAS = {
     definicoes: { titulo: 'Definições', volta: 'perfil' },
