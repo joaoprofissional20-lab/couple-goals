@@ -2,17 +2,17 @@
 // Núcleo da app (index, app.js, app.css): rede primeiro, cópia guardada se não houver ligação.
 // Restantes ficheiros da própria app: mostra logo a cópia guardada e atualiza em segundo plano.
 // Pedidos a outras origens (Firebase, fontes): só usam a cópia guardada, nunca são novamente guardados.
-const CACHE = 'couple-goals-v27';
+const CACHE = 'couple-goals-v28';
 const ARQUIVOS = [
   './',
   './index.html',
   './app.css',
   './app.js',
   './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-512-maskable.png',
-  './icons/apple-touch-icon.png',
+  './icons/icon-192-v2.png',
+  './icons/icon-512-v2.png',
+  './icons/icon-512-maskable-v2.png',
+  './icons/apple-touch-icon-v2.png',
   './img/avatar-joao.png',
   './img/avatar-daniela.png',
   './fonts/beth-ellen-latin-400-normal.woff2',
@@ -107,6 +107,9 @@ self.addEventListener('fetch', (e) => {
   }
 
   const caminho = url.pathname;
+  // Pedidos à API (dados, perfis, chat) vão sempre à rede e nunca ficam guardados aqui:
+  // assim cada leitura traz o estado atual e nada de uma sessão fica na cópia do telemóvel.
+  if (caminho.startsWith('/api/')) return;
   const nucleo = req.mode === 'navigate'
     || caminho.endsWith('/')
     || /\/(index\.html|app\.js|app\.css)$/.test(caminho);
@@ -116,4 +119,14 @@ self.addEventListener('fetch', (e) => {
   } else {
     e.respondWith(mesmaOrigemSWR(e, req));
   }
+});
+
+// Ao tocar num aviso de mensagem, abre (ou traz para a frente) a app.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (janelas.length) return janelas[0].focus();
+    return self.clients.openWindow('./');
+  })());
 });

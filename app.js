@@ -459,7 +459,11 @@
   const EMO_REFEICAO = { 'Pequeno-almoço': '🥣', 'Almoço': '🍽️', 'Lanche': '🍎', 'Jantar': '🌙' };
 
   // Avatares de cada pessoa
-  const avatar = (nome, cls = '') => `<img class="av ${cls}" src="img/avatar-${nome === 'João' ? 'joao' : 'daniela'}.png" alt="${esc(nome)}">`;
+  // Perfis (nome a mostrar e foto), vindos do servidor e guardados no telemóvel
+  let perfis = JSON.parse(localStorage.getItem('cache:perfis') || '{}');
+  const nomeDe = (id) => (perfis[id] && perfis[id].nomeVisivel) || id;
+  const fotoDe = (id) => (perfis[id] && perfis[id].foto) || `img/avatar-${id === 'João' ? 'joao' : 'daniela'}.png`;
+  const avatar = (nome, cls = '') => `<img class="av ${cls}" src="${esc(fotoDe(nome))}" alt="${esc(nomeDe(nome))}">`;
   const ambos = (cls = '') => `<span class="avs">${avatar('João', cls)}${avatar('Daniela', cls)}</span>`;
 
   // Temas: duas paletas, cada uma em claro e escuro
@@ -562,7 +566,7 @@
   let agenda = { eventos: [] };
   let contas = { itens: [], acertos: [] };
   let filtroReceitas = { texto: '', tipo: '', equip: '' };
-  let espaco = localStorage.getItem('espaco');
+  let espaco = localStorage.getItem('token') ? localStorage.getItem('espaco') : null;
 
   // ---------- Entrada: PIN e impressão digital (por dispositivo) ----------
   let desbloqueado = false;
@@ -641,7 +645,7 @@
     pinDigitos = '';
     erroPin = '';
     render();
-    if (espaco) abrirEspaco(espaco);
+    if (espaco && token) abrirEspaco(espaco);
   }
 
   function bloquear() {
@@ -690,7 +694,8 @@
   function onVisibilidade() {
     if (document.hidden) { localStorage.setItem('oculta_em', String(Date.now())); return; }
     const t = Number(localStorage.getItem('oculta_em') || 0);
-    if (temPin() && desbloqueado && t && Date.now() - t > 60000) bloquear();
+    const minutos = Number(localStorage.getItem('bloqueio_min') || 1);
+    if (temPin() && desbloqueado && t && Date.now() - t > minutos * 60000) bloquear();
   }
 
   function pontos() {
@@ -763,12 +768,41 @@
 
   // ---------- Dados (Cloudflare Worker + D1, com cópia no telemóvel) ----------
   const API = '/api/dados/';
+  // Sessão do perfil (dada pelo servidor depois da palavra-passe). Vai em todos os pedidos.
+  let token = localStorage.getItem('token') || '';
+  function api(url, opcoes = {}) {
+    const headers = { ...(opcoes.headers || {}) };
+    if (token) headers.Authorization = 'Bearer ' + token;
+    return fetch(url, { cache: 'no-store', ...opcoes, headers }).then((r) => {
+      // Sessão já não é válida: volta ao ecrã de entrada do perfil.
+      if (r.status === 401 && token && !url.startsWith('/api/perfil/')) sessaoPerdida();
+      return r;
+    });
+  }
+  function sessaoPerdida() {
+    token = ''; localStorage.removeItem('token');
+    perfilEscolhido = espaco; espaco = null; localStorage.removeItem('espaco');
+    render();
+  }
+  async function lerPerfis() {
+    try {
+      const r = await api('/api/perfis');
+      if (!r.ok) return false;
+      const lista = await r.json();
+      const novo = {};
+      lista.forEach((p) => { novo[p.nome] = p; });
+      const mudou = JSON.stringify(novo) !== JSON.stringify(perfis);
+      perfis = novo;
+      localStorage.setItem('cache:perfis', JSON.stringify(perfis));
+      return mudou;
+    } catch (e) { return false; }
+  }
   const pendentes = new Set(); // documentos alterados que ainda não chegaram ao servidor
   const chaveLocal = (nome) => 'cache:' + nome;
 
   async function lerRemoto(nome) {
     try {
-      const r = await fetch(API + encodeURIComponent(nome), { cache: 'no-store' });
+      const r = await api(API + encodeURIComponent(nome));
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json();
       localStorage.setItem(chaveLocal(nome), JSON.stringify(j));
@@ -781,7 +815,7 @@
   async function gravarRemoto(nome, conteudo) {
     localStorage.setItem(chaveLocal(nome), JSON.stringify(conteudo));
     try {
-      const r = await fetch(API + encodeURIComponent(nome), {
+      const r = await api(API + encodeURIComponent(nome), {
         method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(conteudo)
       });
       if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -804,7 +838,8 @@
     if (!pendentes.has('compras')) { const c = await lerRemoto('compras'); if (c) partilhado = { ...vazioPartilhado(), ...c }; }
     if (!pendentes.has('agenda')) { const a = await lerRemoto('agenda'); if (a) agenda = { eventos: [], ...a }; }
     if (!pendentes.has('despesas')) { const x = await lerRemoto('despesas'); if (x) contas = { itens: [], acertos: [], ...x }; }
-    if (JSON.stringify([dados, partilhado, agenda, contas]) !== antes) render();
+    const perfisMudaram = await lerPerfis();
+    if (perfisMudaram || JSON.stringify([dados, partilhado, agenda, contas]) !== antes) render();
   }
 
   function abrirEspaco(nome) {
@@ -867,11 +902,37 @@
       </form></section>`;
   }
 
+  // Entrada do perfil: escolher quem és e confirmar com a palavra-passe desse perfil.
+  let perfilEscolhido = localStorage.getItem('espaco') && !localStorage.getItem('token') ? localStorage.getItem('espaco') : '';
+  let registados = {};
+  let erroPerfil = '';
   function telaEspaco() {
-    return `<section class="gate"><h1>Quem és?</h1>
-      ${ESPACOS.map((s) => `<button class="big" data-action="escolher" data-nome="${esc(s)}" style="display:flex;align-items:center;justify-content:center;gap:12px">${avatar(s)}${esc(s)}</button>`).join('')}
-    </section>`;
+    if (!perfilEscolhido) {
+      return `<section class="gate"><h1>Quem és?</h1>
+        ${ESPACOS.map((s) => `<button class="big" data-action="escolher" data-nome="${esc(s)}" style="display:flex;align-items:center;justify-content:center;gap:12px">${avatar(s)}${esc(nomeDe(s))}</button>`).join('')}
+      </section>`;
+    }
+    const novo = registados[perfilEscolhido] === false;
+    return `<section class="gate">${avatar(perfilEscolhido, 'gd')}
+      <h1>${esc(nomeDe(perfilEscolhido))}</h1>
+      <p class="muted">${novo ? 'Cria a palavra-passe deste perfil. Só quem a souber consegue entrar como ' + esc(perfilEscolhido) + '.' : 'Escreve a palavra-passe do teu perfil.'}</p>
+      <form data-form="perfil-entrar" class="stack" style="text-align:left">
+        <input type="password" name="senha" placeholder="Palavra-passe" autocomplete="${novo ? 'new-password' : 'current-password'}" minlength="6" required>
+        ${novo ? '<input type="password" name="senha2" placeholder="Repete a palavra-passe" autocomplete="new-password" minlength="6" required>' : ''}
+        <p class="erro">${esc(erroPerfil)}</p>
+        <button>${novo ? 'Criar e entrar' : 'Entrar'}</button>
+        <button type="button" class="ghost" data-action="voltar-perfis">Não sou ${esc(nomeDe(perfilEscolhido))}</button>
+      </form></section>`;
   }
+  async function verRegistados() {
+    try {
+      const r = await fetch('/api/perfis', { cache: 'no-store' });
+      if (!r.ok) return;
+      (await r.json()).forEach((p) => { registados[p.nome] = p.registado; });
+      render();
+    } catch (e) { /* sem ligação: tenta entrar e o servidor responde */ }
+  }
+
 
   // Anel de progresso (como no esboço)
   function anel(pct, centro, titulo, linhas) {
@@ -1203,26 +1264,56 @@
   function vPerfil() {
     const o = dados.objetivos;
     const atual = document.documentElement.dataset.tema;
-    return `${cardInstalar()}
+    const temFoto = !!(perfis[espaco] && perfis[espaco].foto);
+    const notif = localStorage.getItem('notif') === '1';
+    const abertura = localStorage.getItem('abertura') !== '0';
+    const bloqueio = localStorage.getItem('bloqueio_min') || '1';
+    const opcao = (k, v, l, ativo) => `<button type="button" data-action="definicao" data-k="${k}" data-v="${v}" class="${ativo ? 'on' : ''}">${l}</button>`;
+    return `
       <section class="card perfil-topo">
         ${avatar(espaco, 'gd')}
-        <h2 class="titulo">${esc(espaco)}</h2>
-        <p class="muted">Esta é a tua conta neste telemóvel.</p>
-        <button class="ghost" data-action="trocar">Trocar de pessoa</button>
+        <h2 class="titulo">${esc(nomeDe(espaco))}</h2>
+        <p class="muted">Perfil de ${esc(espaco)}, protegido com a tua palavra-passe.</p>
       </section>
-      <section class="card"><h2>${emo('🎨')} Aparência</h2>
+      <section class="card"><h2>${emo('✏️')} Editar perfil</h2>
+        <form data-form="editar-perfil" class="stack">
+          <label>Foto de perfil <input type="file" name="foto" accept="image/*"></label>
+          ${temFoto ? `<button type="button" class="ghost" data-action="remover-foto">Voltar ao avatar ilustrado</button>` : ''}
+          <label>Nome a mostrar <input name="nomeVisivel" maxlength="40" placeholder="${esc(espaco)}" value="${esc((perfis[espaco] && perfis[espaco].nomeVisivel) || '')}"></label>
+          <button>Guardar perfil</button>
+        </form>
+        <details><summary><b>Mudar palavra-passe</b></summary>
+          <form data-form="mudar-senha" class="stack" style="margin-top:10px">
+            <input type="password" name="senhaAtual" placeholder="Palavra-passe atual" autocomplete="current-password" required>
+            <input type="password" name="senhaNova" placeholder="Nova palavra-passe (mín. 6)" autocomplete="new-password" minlength="6" required>
+            <input type="password" name="senhaNova2" placeholder="Repete a nova" autocomplete="new-password" minlength="6" required>
+            <button>Mudar palavra-passe</button>
+          </form>
+        </details>
+      </section>
+      <section class="card"><h2>${emo('⚙️')} Definições</h2>
+        <p class="def-titulo">${emo('🎨')} Aspeto</p>
         <div class="temas">${TEMAS.map(([k, l, f, a]) => `<button type="button" data-action="tema" data-t="${k}" class="${atual === k ? 'on' : ''}"><i style="background:linear-gradient(135deg, ${f} 50%, ${a} 50%)"></i>${l}</button>`).join('')}</div>
+        <p class="def-titulo">${emo('🔔')} Notificações</p>
+        <div class="def-linha"><span>Avisar quando chega uma mensagem</span><button type="button" class="interruptor ${notif ? 'on' : ''}" data-action="notificacoes" aria-pressed="${notif}" aria-label="Avisos de mensagens"><i></i></button></div>
+        <p class="muted" style="font-size:13px">Funciona com a app aberta ou em segundo plano. Com a app fechada não há avisos.</p>
+        <p class="def-titulo">${emo('🏡')} Ecrã de abertura</p>
+        <div class="chips">${opcao('abertura', '1', 'Mostrar', abertura)}${opcao('abertura', '0', 'Não mostrar', !abertura)}</div>
+        <p class="def-titulo">${emo('🔒')} Bloquear a app depois de</p>
+        <div class="chips">${[['1', '1 min'], ['5', '5 min'], ['15', '15 min'], ['30', '30 min']].map(([v, l]) => opcao('bloqueio_min', v, l, bloqueio === v)).join('')}</div>
       </section>
-      <section class="card"><h2>Corpo e objetivo</h2>
+      ${cardSeguranca()}
+      <section class="card"><h2>${emo('🎯')} Corpo e objetivo</h2>
         <form data-form="perfil" class="stack">
           <label>Peso atual (kg)<input name="pesoAtual" inputmode="decimal" value="${esc(o.pesoAtual)}"></label>
           <label>Peso-alvo (kg)<input name="pesoAlvo" inputmode="decimal" value="${esc(o.pesoAlvo)}"></label>
           <label>Objetivo<textarea name="objetivo" rows="3">${esc(o.objetivo)}</textarea></label>
-          <button>Guardar perfil</button>
+          <button>Guardar</button>
         </form>
       </section>
       ${vObjetivos()}
-      ${cardSeguranca()}`;
+      ${cardInstalar()}
+      <button class="ghost big" data-action="trocar">Terminar sessão</button>`;
   }
 
   // ---------- Agenda partilhada ----------
@@ -1298,12 +1389,15 @@
   async function lerChat() {
     try {
       const ult = chat.length ? chat[chat.length - 1].id : 0;
-      const r = await fetch('/api/chat?depois=' + ult, { cache: 'no-store' });
+      const r = await api('/api/chat?depois=' + ult);
       if (!r.ok) return false;
       const novas = await r.json();
       if (!Array.isArray(novas) || !novas.length) return false;
+      const primeira = !chat.length;
       chat = [...chat, ...novas].slice(-300);
       localStorage.setItem('cache:chat', JSON.stringify(chat));
+      const doOutro = novas.filter((m) => m.de !== espaco && m.id > lidoAte());
+      if (!primeira && doOutro.length) avisar(doOutro);
       return true;
     } catch (e) { return false; }
   }
@@ -1332,6 +1426,56 @@
         <form data-form="chat" class="chat-form"><input name="texto" placeholder="Escreve uma mensagem" autocomplete="off" maxlength="2000">
           <button aria-label="Enviar">➤</button></form>
       </section>`;
+  }
+
+  // ---------- Perfil: foto, nome, palavra-passe ----------
+  // Reduz a foto para 256×256 (recorte ao centro), para ficar leve e sincronizar depressa.
+  function reduzirFoto(ficheiro) {
+    return new Promise((ok, falha) => {
+      const img = new Image();
+      const url = URL.createObjectURL(ficheiro);
+      img.onload = () => {
+        const lado = Math.min(img.width, img.height);
+        const c = document.createElement('canvas');
+        c.width = c.height = 256;
+        c.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 256, 256);
+        URL.revokeObjectURL(url);
+        ok(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); falha(new Error('imagem')); };
+      img.src = url;
+    });
+  }
+  function guardarPerfil(campos, msg) {
+    api('/api/perfil', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(campos) })
+      .then(async (r) => {
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) return toast(j.erro || 'Não foi possível guardar.');
+        await lerPerfis();
+        render();
+        toast(msg);
+      })
+      .catch(() => toast('Sem ligação. Tenta outra vez quando tiveres internet.'));
+  }
+
+  // ---------- Notificações (mensagens novas, enquanto a app está aberta ou em segundo plano) ----------
+  async function ativarNotificacoes() {
+    if (localStorage.getItem('notif') === '1') { localStorage.setItem('notif', '0'); render(); return toast('Avisos desligados.'); }
+    if (!('Notification' in window)) return toast('Este telemóvel não permite avisos nesta app.');
+    const p = await Notification.requestPermission();
+    if (p !== 'granted') return toast('Os avisos foram recusados nas definições do telemóvel.');
+    localStorage.setItem('notif', '1');
+    render();
+    toast('Avisos ligados.');
+  }
+  function avisar(msgs) {
+    if (localStorage.getItem('notif') !== '1' || !('Notification' in window) || Notification.permission !== 'granted') return;
+    if (!document.hidden && tab === 'chat') return;
+    const ultima = msgs[msgs.length - 1];
+    const titulo = msgs.length > 1 ? `${msgs.length} mensagens de ${nomeDe(ultima.de)}` : `Mensagem de ${nomeDe(ultima.de)}`;
+    navigator.serviceWorker && navigator.serviceWorker.ready
+      .then((reg) => reg.showNotification(titulo, { body: ultima.texto.slice(0, 120), icon: 'icons/icon-192-v2.png', tag: 'chat' }))
+      .catch(() => {});
   }
 
   // ---------- Botão + (adicionar rapidamente) ----------
@@ -1372,7 +1516,7 @@
       <form data-form="evento" class="stack">
         <input name="titulo" placeholder="Título" required>
         <div class="row"><input name="data" type="date" value="${agDia || hojeIso}" required><input name="hora" type="time"></div>
-        <div class="row"><input name="local" placeholder="Local (opcional)"><select name="quem"><option>Ambos</option><option>João</option><option>Daniela</option></select></div>
+        <div class="row"><input name="local" placeholder="Local (opcional)"><select name="quem"><option>Ambos</option><option value="João">${esc(nomeDe('João'))}</option><option value="Daniela">${esc(nomeDe('Daniela'))}</option></select></div>
         <textarea name="notas" rows="2" placeholder="Notas (opcional)"></textarea>
         <button>Adicionar à agenda</button>
       </form></section>`;
@@ -1410,11 +1554,11 @@
     const visiveis = doMes.filter((x) => !filtroRubrica || rubricaDe(x) === filtroRubrica);
     const s = saldoContas(itens, contas.acertos);
     const emDia = Math.abs(s) < 0.005;
-    const saldoTxt = emDia ? 'Estão em dia.' : s > 0 ? `Daniela deve ${eur(s)} a João.` : `João deve ${eur(-s)} a Daniela.`;
+    const saldoTxt = emDia ? 'Estão em dia.' : s > 0 ? `${esc(nomeDe('Daniela'))} deve ${eur(s)} a ${esc(nomeDe('João'))}.` : `${esc(nomeDe('João'))} deve ${eur(-s)} a ${esc(nomeDe('Daniela'))}.`;
     const devedor = s > 0 ? 'Daniela' : 'João';
     const linhas = (l) => l.map(([r, v]) => `<li><span class="rubrica">${emo(r.emo)}<span>${esc(r.nome)}</span></span><span>${eur(v)} · ${Math.round(v / total * 100)}%</span></li>`).join('');
     const extra = (contas.categorias || []);
-    const divisao = (x) => x.pagou === CONJUNTA ? 'conta conjunta' : (x.dividir ? 'dividida pelos 2' : `só ${esc(x.pagou)}`);
+    const divisao = (x) => x.pagou === CONJUNTA ? 'conta conjunta' : (x.dividir ? 'dividida pelos 2' : `só ${esc(nomeDe(x.pagou))}`);
     return `
       <div class="row"><label>Mês <input type="month" data-mes value="${esc(mesDespesas)}"></label></div>
       <section class="card"><h2>${emo('📊')} Gasto este mês</h2>
@@ -1438,7 +1582,7 @@
           <div class="row"><input name="valor" inputmode="decimal" placeholder="Valor (€)" required><input name="data" type="date" value="${hoje()}" required></div>
           <label>Rubrica <small class="muted">(escolhida pela descrição, podes mudar)</small>
             <select name="categoria">${rubricas().map((r) => `<option value="${esc(r.nome)}">${r.emo} ${esc(r.nome)} · ${r.tipo === 'fixa' ? 'fixa' : 'variável'}</option>`).join('')}</select></label>
-          <label>Quem pagou <select name="pagou"><option>João</option><option>Daniela</option><option>${CONJUNTA}</option></select></label>
+          <label>Quem pagou <select name="pagou"><option value="João">${esc(nomeDe('João'))}</option><option value="Daniela">${esc(nomeDe('Daniela'))}</option><option>${CONJUNTA}</option></select></label>
           <div class="chips">
             <label class="check"><input type="radio" name="divisao" value="dividir" checked> Dividida pelos 2</label>
             <label class="check"><input type="radio" name="divisao" value="so"> Só de quem pagou</label>
@@ -1481,8 +1625,8 @@
         <p class="muted">Saldo disponível</p>
         <p class="valor-grande">${eur(saldo)}</p>
         <div class="row" style="margin:6px 0">
-          <span class="rubrica">${avatar('João', 'pq')} <small class="muted">depositou ${eur(somaTipo('deposito', 'João'))}</small></span>
-          <span class="rubrica">${avatar('Daniela', 'pq')} <small class="muted">depositou ${eur(somaTipo('deposito', 'Daniela'))}</small></span>
+          <span class="rubrica">${avatar('João', 'pq')} <small class="muted">${esc(nomeDe('João'))} depositou ${eur(somaTipo('deposito', 'João'))}</small></span>
+          <span class="rubrica">${avatar('Daniela', 'pq')} <small class="muted">${esc(nomeDe('Daniela'))} depositou ${eur(somaTipo('deposito', 'Daniela'))}</small></span>
         </div>
         ${pagasPelaConta ? `<p class="muted">Despesas pagas pela conta: ${eur(pagasPelaConta)}</p>` : ''}
       </section>
@@ -1501,13 +1645,13 @@
         <form data-form="movimento" class="stack">
           <select name="tipo">${Object.entries(NOMES).map(([k, l]) => `<option value="${k}">${EMOS[k]} ${l}</option>`).join('')}</select>
           <div class="row"><input name="valor" inputmode="decimal" placeholder="Valor (€)" required><input name="data" type="date" value="${hoje()}" required></div>
-          <div class="row"><input name="descricao" placeholder="Descrição (opcional)"><select name="quem"><option>João</option><option>Daniela</option></select></div>
+          <div class="row"><input name="descricao" placeholder="Descrição (opcional)"><select name="quem"><option value="João">${esc(nomeDe('João'))}</option><option value="Daniela">${esc(nomeDe('Daniela'))}</option></select></div>
           <button>Adicionar movimento</button>
         </form>
         <p class="muted">Para uma despesa paga pela conta, usa "Quem pagou: Conta conjunta" em Despesas.</p>
       </section>
       <section class="card"><h2>${emo('🧾')} Movimentos</h2>
-        <ul class="lista">${mov.map((m) => `<li><span class="rubrica">${emo(EMOS[m.tipo] || '•')}<span><b>${esc(NOMES[m.tipo] || m.tipo)}${m.descricao ? ' · ' + esc(m.descricao) : ''}</b><br><small>${esc(m.data)}${m.tipo === 'deposito' ? ' · ' + esc(m.quem) : ''}</small></span></span>
+        <ul class="lista">${mov.map((m) => `<li><span class="rubrica">${emo(EMOS[m.tipo] || '•')}<span><b>${esc(NOMES[m.tipo] || m.tipo)}${m.descricao ? ' · ' + esc(m.descricao) : ''}</b><br><small>${esc(m.data)}${m.tipo === 'deposito' ? ' · ' + esc(nomeDe(m.quem)) : ''}</small></span></span>
           <span>${eur(m.valor)} <button class="x" data-action="rem-movimento" data-id="${esc(m.id)}" aria-label="Remover">×</button></span></li>`).join('') || '<li class="muted">Ainda sem movimentos. Quando abrirem a conta, registem aqui os depósitos.</li>'}</ul>
       </section>`;
   }
@@ -1535,7 +1679,7 @@
     const campo = $('[data-form="chat"] [name=texto]');
     const textoChat = campo ? campo.value : '';
     root.innerHTML = `
-      <header class="topo"><div><small>${saudacao()}, ${esc(espaco)} ${emo('👋')}</small><h1>${tab === 'chat' ? 'Mensagens' : esc(abas.find(([k]) => k === tab)[1])}</h1></div>
+      <header class="topo"><div><small>${saudacao()}, ${esc(nomeDe(espaco))} ${emo('👋')}</small><h1>${tab === 'chat' ? 'Mensagens' : esc(abas.find(([k]) => k === tab)[1])}</h1></div>
         <div class="topo-dir">
           <button type="button" class="chat-btn ${tab === 'chat' ? 'on' : ''}" data-action="abrir-chat" aria-label="Mensagens">${emo('💬')}<span id="chat-badge" class="badge" ${n ? '' : 'hidden'}>${n}</span></button>
           ${['compras', 'agenda', 'despesas', 'chat'].includes(tab) ? ambos() : avatar(espaco)}
@@ -1557,7 +1701,11 @@
     const b = e.target.closest('[data-action]');
     if (!b) return;
     const a = b.dataset.action;
-    if (a === 'escolher') return abrirEspaco(b.dataset.nome);
+    if (a === 'escolher') { perfilEscolhido = b.dataset.nome; erroPerfil = ''; render(); return verRegistados(); }
+    if (a === 'voltar-perfis') { perfilEscolhido = ''; erroPerfil = ''; return render(); }
+    if (a === 'definicao') { localStorage.setItem(b.dataset.k, b.dataset.v); render(); return toast('Definição guardada.'); }
+    if (a === 'notificacoes') return ativarNotificacoes();
+    if (a === 'remover-foto') return guardarPerfil({ foto: '' }, 'Foto removida.');
     if (a === 'escolher-alimento') return escolherAlimento(b);
     if (a === 'sub-ref') { subRef = b.dataset.v; return render(); }
     if (a === 'filtro-rubrica') { filtroRubrica = b.dataset.r; return render(); }
@@ -1634,7 +1782,9 @@
     }
     if (a === 'trocar') {
       if (unsub) { unsub(); unsub = null; }
-      espaco = null; localStorage.removeItem('espaco');
+      api('/api/perfil/sair', { method: 'POST' }).catch(() => {});
+      token = ''; localStorage.removeItem('token');
+      perfilEscolhido = ''; espaco = null; localStorage.removeItem('espaco');
       return render();
     }
     if (a === 'desmarcar-treino') { delete dados.feitos[dataSel]; return mudar(); }
@@ -1750,11 +1900,51 @@
       return toast('Evento guardado.');
     }
 
+    if (tipo === 'perfil-entrar') {
+      const senha = String(fd.get('senha') || '');
+      const novo = registados[perfilEscolhido] === false;
+      if (novo && senha !== String(fd.get('senha2') || '')) { erroPerfil = 'As palavras-passe não são iguais.'; return render(); }
+      erroPerfil = '';
+      fetch('/api/perfil/' + (novo ? 'registar' : 'entrar'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: perfilEscolhido, senha }) })
+        .then(async (r) => {
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) {
+            if (r.status === 409) registados[perfilEscolhido] = true;
+            if (r.status === 404) registados[perfilEscolhido] = false;
+            erroPerfil = j.erro || 'Não foi possível entrar.';
+            return render();
+          }
+          token = j.token; localStorage.setItem('token', token);
+          const nome = perfilEscolhido; perfilEscolhido = '';
+          abrirEspaco(nome);
+          lerPerfis().then((m) => { if (m) render(); });
+        })
+        .catch(() => { erroPerfil = 'Sem ligação. Tenta outra vez quando tiveres internet.'; render(); });
+      return;
+    }
+
+    if (tipo === 'editar-perfil') {
+      const nomeVisivel = String(fd.get('nomeVisivel') || '').trim();
+      const ficheiro = fd.get('foto');
+      if (ficheiro && ficheiro.size) {
+        reduzirFoto(ficheiro).then((foto) => guardarPerfil({ nomeVisivel, foto }, 'Perfil atualizado.'))
+          .catch(() => toast('Não foi possível usar essa foto.'));
+      } else guardarPerfil({ nomeVisivel }, 'Perfil atualizado.');
+      return;
+    }
+
+    if (tipo === 'mudar-senha') {
+      const senhaNova = String(fd.get('senhaNova') || '');
+      if (senhaNova !== String(fd.get('senhaNova2') || '')) return toast('As palavras-passe novas não são iguais.');
+      guardarPerfil({ senhaAtual: String(fd.get('senhaAtual') || ''), senhaNova }, 'Palavra-passe alterada.');
+      return;
+    }
+
     if (tipo === 'chat') {
       const campo = form.querySelector('[name=texto]');
       const texto = String(fd.get('texto') || '').trim();
       if (!texto) return;
-      fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ de: espaco, texto }) })
+      api('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto }) })
         .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); campo.value = ''; return atualizarChat(); })
         .catch(() => toast('Sem ligação: a mensagem não foi enviada.'));
       return;
@@ -1913,7 +2103,7 @@
   // ---------- Arranque ----------
   function init() {
     aplicarTema(localStorage.getItem('tema'));
-    mostrarAbertura();
+    if (localStorage.getItem('abertura') !== '0') mostrarAbertura();
     ligarPartilhado();
     ligarDoc('agenda', { eventos: [] }, (d) => { agenda = d; });
     ligarDoc('despesas', { itens: [], acertos: [] }, (d) => { contas = d; });

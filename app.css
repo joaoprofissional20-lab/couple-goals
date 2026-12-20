@@ -435,3 +435,14 @@ body, input, select, textarea, button { font-family: "Numeros", "Fraunces", Geor
 /* Menu de baixo: ícones de linha na cor do tema (opção C) */
 .tabs button svg { width: 22px; height: 22px; transition: transform .2s; }
 .tabs button.on svg { animation: salto .45s cubic-bezier(.3, 1.6, .5, 1); }
+
+/* ---------- Perfil e definições ---------- */
+.def-titulo { margin: 16px 0 8px; font-weight: 600; font-size: 14px; }
+.def-titulo:first-of-type { margin-top: 0; }
+.def-linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.interruptor { position: relative; width: 50px; height: 30px; padding: 0; border-radius: 999px; background: var(--card-2); flex-shrink: 0; }
+.interruptor i { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .2s; }
+.interruptor.on { background: var(--primary); }
+.interruptor.on i { left: 23px; background: var(--on-primary); }
+.gate .av.gd { margin: 0 auto 6px; display: block; }
+input[type=file] { padding: 10px 14px; font-size: 14px; }
