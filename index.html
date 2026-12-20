@@ -9,6 +9,19 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Couple Goals">
+<script>
+  // Tema guardado aplicado logo no início, antes de desenhar a página.
+  (function () {
+    var t = localStorage.getItem('tema');
+    if (t === 'escuro') t = 'azul-escuro';
+    var cores = { 'azul-claro': '#D4BFA7', 'azul-escuro': '#0D1B2A', 'bordo-claro': '#EACED8', 'bordo-escuro': '#2F0909' };
+    if (!cores[t]) t = 'azul-claro';
+    document.documentElement.setAttribute('data-tema', t);
+    document.documentElement.style.background = cores[t];
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', cores[t]);
+  })();
+</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192-v2.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-v2.png">

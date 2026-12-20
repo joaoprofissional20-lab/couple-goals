@@ -1261,48 +1261,49 @@
     </section>`;
   }
 
+  // Ícones de linha para as listas de definições
+  const IC = {
+    pessoa: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),
+    cadeado: svg('<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'),
+    paleta: svg('<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.5-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>'),
+    casa: svg('<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>'),
+    sino: svg('<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>'),
+    relogio: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    alvo: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>'),
+    peso: svg('<path d="M6 20h12l-2-12H8z"/><circle cx="12" cy="5" r="2"/>'),
+    guardar: svg('<path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/>'),
+    telemovel: svg('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'),
+    info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'),
+    sair: svg('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>')
+  };
+  const VERSAO = 'v29';
+  // Ecrãs de definições e para onde volta a seta
+  const DEF_ECRAS = {
+    definicoes: { titulo: 'Definições', volta: 'perfil' },
+    'def-perfil': { titulo: 'Foto e nome', volta: 'definicoes' },
+    'def-conta': { titulo: 'Conta e segurança', volta: 'definicoes' },
+    'def-objetivos': { titulo: 'Objetivos diários', volta: 'definicoes' },
+    'def-instalar': { titulo: 'Instalar a app', volta: 'definicoes' }
+  };
+  // Uma linha da lista: ícone, texto (e subtítulo), valor à direita e seta ou interruptor
+  function linhaDef({ ic, texto, sub = '', valor = '', acao = '', dados = '', interruptor = null, extra = '', classe = '' }) {
+    const direita = interruptor !== null
+      ? `<span class="interruptor ${interruptor ? 'on' : ''}" aria-hidden="true"><i></i></span>`
+      : `${extra}${valor ? `<span class="def-valor">${valor}</span>` : ''}${acao ? '<span class="def-seta">›</span>' : ''}`;
+    return `<button type="button" class="def-linha-l ${classe}" ${acao ? `data-action="${acao}" ${dados}` : 'disabled'} ${interruptor !== null ? `aria-pressed="${interruptor}"` : ''}>
+      <span class="def-ic">${ic}</span><span class="def-txt">${texto}${sub ? `<small>${sub}</small>` : ''}</span>${direita}</button>`;
+  }
+  const grupoDef = (rotulo, linhas) => `${rotulo ? `<p class="def-grupo">${rotulo}</p>` : ''}<section class="def-cartao">${linhas.join('')}</section>`;
+
+  // Perfil (abre ao tocar no avatar): quem és e os teus objetivos; as definições estão no ⚙️
   function vPerfil() {
     const o = dados.objetivos;
-    const atual = document.documentElement.dataset.tema;
-    const temFoto = !!(perfis[espaco] && perfis[espaco].foto);
-    const notif = localStorage.getItem('notif') === '1';
-    const abertura = localStorage.getItem('abertura') !== '0';
-    const bloqueio = localStorage.getItem('bloqueio_min') || '1';
-    const opcao = (k, v, l, ativo) => `<button type="button" data-action="definicao" data-k="${k}" data-v="${v}" class="${ativo ? 'on' : ''}">${l}</button>`;
     return `
       <section class="card perfil-topo">
         ${avatar(espaco, 'gd')}
         <h2 class="titulo">${esc(nomeDe(espaco))}</h2>
-        <p class="muted">Perfil de ${esc(espaco)}, protegido com a tua palavra-passe.</p>
+        <button type="button" class="ghost" data-action="ir" data-t="def-perfil">${emo('✏️')} Editar foto e nome</button>
       </section>
-      <section class="card"><h2>${emo('✏️')} Editar perfil</h2>
-        <form data-form="editar-perfil" class="stack">
-          <label>Foto de perfil <input type="file" name="foto" accept="image/*"></label>
-          ${temFoto ? `<button type="button" class="ghost" data-action="remover-foto">Voltar ao avatar ilustrado</button>` : ''}
-          <label>Nome a mostrar <input name="nomeVisivel" maxlength="40" placeholder="${esc(espaco)}" value="${esc((perfis[espaco] && perfis[espaco].nomeVisivel) || '')}"></label>
-          <button>Guardar perfil</button>
-        </form>
-        <details><summary><b>Mudar palavra-passe</b></summary>
-          <form data-form="mudar-senha" class="stack" style="margin-top:10px">
-            <input type="password" name="senhaAtual" placeholder="Palavra-passe atual" autocomplete="current-password" required>
-            <input type="password" name="senhaNova" placeholder="Nova palavra-passe (mín. 6)" autocomplete="new-password" minlength="6" required>
-            <input type="password" name="senhaNova2" placeholder="Repete a nova" autocomplete="new-password" minlength="6" required>
-            <button>Mudar palavra-passe</button>
-          </form>
-        </details>
-      </section>
-      <section class="card"><h2>${emo('⚙️')} Definições</h2>
-        <p class="def-titulo">${emo('🎨')} Aspeto</p>
-        <div class="temas">${TEMAS.map(([k, l, f, a]) => `<button type="button" data-action="tema" data-t="${k}" class="${atual === k ? 'on' : ''}"><i style="background:linear-gradient(135deg, ${f} 50%, ${a} 50%)"></i>${l}</button>`).join('')}</div>
-        <p class="def-titulo">${emo('🔔')} Notificações</p>
-        <div class="def-linha"><span>Avisar quando chega uma mensagem</span><button type="button" class="interruptor ${notif ? 'on' : ''}" data-action="notificacoes" aria-pressed="${notif}" aria-label="Avisos de mensagens"><i></i></button></div>
-        <p class="muted" style="font-size:13px">Funciona com a app aberta ou em segundo plano. Com a app fechada não há avisos.</p>
-        <p class="def-titulo">${emo('🏡')} Ecrã de abertura</p>
-        <div class="chips">${opcao('abertura', '1', 'Mostrar', abertura)}${opcao('abertura', '0', 'Não mostrar', !abertura)}</div>
-        <p class="def-titulo">${emo('🔒')} Bloquear a app depois de</p>
-        <div class="chips">${[['1', '1 min'], ['5', '5 min'], ['15', '15 min'], ['30', '30 min']].map(([v, l]) => opcao('bloqueio_min', v, l, bloqueio === v)).join('')}</div>
-      </section>
-      ${cardSeguranca()}
       <section class="card"><h2>${emo('🎯')} Corpo e objetivo</h2>
         <form data-form="perfil" class="stack">
           <label>Peso atual (kg)<input name="pesoAtual" inputmode="decimal" value="${esc(o.pesoAtual)}"></label>
@@ -1311,9 +1312,70 @@
           <button>Guardar</button>
         </form>
       </section>
-      ${vObjetivos()}
-      ${cardInstalar()}
-      <button class="ghost big" data-action="trocar">Terminar sessão</button>`;
+      ${vObjetivos()}`;
+  }
+
+  // Definições: lista agrupada, no estilo de uma app de definições
+  function vDefinicoes() {
+    const atual = document.documentElement.dataset.tema;
+    const notif = localStorage.getItem('notif') === '1';
+    const abertura = localStorage.getItem('abertura') !== '0';
+    const bloqueio = localStorage.getItem('bloqueio_min') || '1';
+    const bio = !!localStorage.getItem('bio');
+    const o = dados.objetivos;
+    const outro = espaco === 'João' ? 'Daniela' : 'João';
+    return `
+      ${grupoDef('Conta', [
+        linhaDef({ ic: IC.pessoa, texto: 'Foto e nome', acao: 'ir', dados: 'data-t="def-perfil"', extra: avatar(espaco, 'pq'), valor: esc(nomeDe(espaco)) }),
+        linhaDef({ ic: IC.cadeado, texto: 'Conta e segurança', acao: 'ir', dados: 'data-t="def-conta"', valor: bio ? 'PIN, impressão digital' : 'Palavra-passe, PIN' })
+      ])}
+      ${grupoDef('Aspeto', [
+        `<div class="def-linha-l"><span class="def-ic">${IC.paleta}</span><span class="def-txt">Tema</span>
+          <span class="bolas-tema">${TEMAS.map(([k, l, f, a]) => `<button type="button" data-action="tema" data-t="${k}" class="${atual === k ? 'on' : ''}" aria-label="${l}" style="background:linear-gradient(135deg, ${f} 50%, ${a} 50%)"></button>`).join('')}</span></div>`,
+        linhaDef({ ic: IC.casa, texto: 'Ecrã de abertura', sub: 'A casa e "onde o amor vive" ao abrir', acao: 'definicao', dados: `data-k="abertura" data-v="${abertura ? '0' : '1'}"`, interruptor: abertura })
+      ])}
+      ${grupoDef('Treino e refeições', [
+        linhaDef({ ic: IC.alvo, texto: 'Objetivos diários', acao: 'ir', dados: 'data-t="def-objetivos"', valor: `${o.kcal} kcal` }),
+        linhaDef({ ic: IC.peso, texto: 'Corpo e objetivo', acao: 'ir', dados: 'data-t="perfil"', valor: o.pesoAtual ? `${esc(o.pesoAtual)} kg` : '' })
+      ])}
+      ${grupoDef('Notificações', [
+        linhaDef({ ic: IC.sino, texto: 'Mensagens do chat', sub: `Quando ${esc(nomeDe(outro))} te escreve, com a app aberta ou em segundo plano`, acao: 'notificacoes', interruptor: notif })
+      ])}
+      ${grupoDef('Segurança', [
+        linhaDef({ ic: IC.relogio, texto: 'Bloquear a app depois de', acao: 'ciclo-bloqueio', valor: `${bloqueio} min` })
+      ])}
+      ${grupoDef('Dados', [
+        linhaDef({ ic: IC.guardar, texto: 'Cópia para guardar', sub: 'Um ficheiro com tudo o que é teu', acao: 'exportar' }),
+        linhaDef({ ic: IC.telemovel, texto: 'Instalar a app', acao: 'ir', dados: 'data-t="def-instalar"' }),
+        linhaDef({ ic: IC.info, texto: 'Versão', valor: VERSAO })
+      ])}
+      ${grupoDef('', [linhaDef({ ic: IC.sair, texto: 'Terminar sessão', acao: 'trocar', classe: 'perigo' })])}`;
+  }
+
+  function vDefPerfil() {
+    const temFoto = !!(perfis[espaco] && perfis[espaco].foto);
+    return `<section class="card perfil-topo">${avatar(espaco, 'gd')}<h2 class="titulo">${esc(nomeDe(espaco))}</h2></section>
+      <section class="card">
+        <form data-form="editar-perfil" class="stack">
+          <label>Foto de perfil <input type="file" name="foto" accept="image/*"></label>
+          ${temFoto ? '<button type="button" class="ghost" data-action="remover-foto">Voltar ao avatar ilustrado</button>' : ''}
+          <label>Nome a mostrar <input name="nomeVisivel" maxlength="40" placeholder="${esc(espaco)}" value="${esc((perfis[espaco] && perfis[espaco].nomeVisivel) || '')}"></label>
+          <button>Guardar</button>
+        </form>
+        <p class="muted" style="font-size:13px">A foto e o nome também aparecem no telemóvel de ${esc(nomeDe(espaco === 'João' ? 'Daniela' : 'João'))}.</p>
+      </section>`;
+  }
+
+  function vDefConta() {
+    return `<section class="card"><h2>${emo('🔑')} Palavra-passe do perfil</h2>
+        <form data-form="mudar-senha" class="stack">
+          <input type="password" name="senhaAtual" placeholder="Palavra-passe atual" autocomplete="current-password" required>
+          <input type="password" name="senhaNova" placeholder="Nova palavra-passe (mín. 6)" autocomplete="new-password" minlength="6" required>
+          <input type="password" name="senhaNova2" placeholder="Repete a nova" autocomplete="new-password" minlength="6" required>
+          <button>Mudar palavra-passe</button>
+        </form>
+      </section>
+      ${cardSeguranca()}`;
   }
 
   // ---------- Agenda partilhada ----------
@@ -1662,6 +1724,11 @@
     if (tab === 'agenda') return vAgenda();
     if (tab === 'despesas') return segDespesas() + (subDesp === 'conjunta' ? vConjunta() : vDespesas());
     if (tab === 'perfil') return vPerfil();
+    if (tab === 'definicoes') return vDefinicoes();
+    if (tab === 'def-perfil') return vDefPerfil();
+    if (tab === 'def-conta') return vDefConta();
+    if (tab === 'def-objetivos') return vObjetivos();
+    if (tab === 'def-instalar') return cardInstalar();
     if (tab === 'chat') return vChat();
     return vCompras();
   }
@@ -1672,19 +1739,26 @@
     if (!desbloqueado) { root.innerHTML = telaBloqueio(); return; }
     if (oferecerBio) { root.innerHTML = telaOfertaBio(); return; }
     if (!espaco) { root.innerHTML = telaEspaco(); return; }
-    const abas = [['treino', 'Treino'], ['refeicoes', 'Refeições'], ['compras', 'Compras'], ['agenda', 'Agenda'], ['despesas', 'Despesas'], ['perfil', 'Perfil']];
+    const abas = [['treino', 'Treino'], ['refeicoes', 'Refeições'], ['compras', 'Compras'], ['agenda', 'Agenda'], ['despesas', 'Despesas']];
     const botaoAba = ([k, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}" aria-label="${l}">${ICONES[k]}<span>${l}</span></button>`;
     const n = tab === 'chat' ? 0 : naoLidas();
     // Guarda o que estava a ser escrito no chat, para não se perder quando o ecrã é redesenhado.
     const campo = $('[data-form="chat"] [name=texto]');
     const textoChat = campo ? campo.value : '';
+    const TITULOS = { chat: 'Mensagens', perfil: 'Perfil' };
+    const titulo = TITULOS[tab] || (abas.find(([k]) => k === tab) || [, ''])[1];
+    // Ecrãs de definições: título grande com seta para voltar (como numa app de definições)
+    const def = DEF_ECRAS[tab];
     root.innerHTML = `
-      <header class="topo"><div><small>${saudacao()}, ${esc(nomeDe(espaco))} ${emo('👋')}</small><h1>${tab === 'chat' ? 'Mensagens' : esc(abas.find(([k]) => k === tab)[1])}</h1></div>
+      ${def ? `<header class="topo topo-def"><button type="button" class="voltar" data-action="ir" data-t="${def.volta}" aria-label="Voltar">‹</button><h1>${def.titulo}</h1></header>` : `
+      <header class="topo"><div><small>${saudacao()}, ${esc(nomeDe(espaco))} ${emo('👋')}</small><h1>${titulo}</h1></div>
         <div class="topo-dir">
           <button type="button" class="chat-btn ${tab === 'chat' ? 'on' : ''}" data-action="abrir-chat" aria-label="Mensagens">${emo('💬')}<span id="chat-badge" class="badge" ${n ? '' : 'hidden'}>${n}</span></button>
-          ${['compras', 'agenda', 'despesas', 'chat'].includes(tab) ? ambos() : avatar(espaco)}
+          ${tab === 'perfil'
+            ? `<button type="button" class="chat-btn" data-action="ir" data-t="definicoes" aria-label="Definições">${emo('⚙️')}</button>`
+            : `<button type="button" class="botao-avatar" data-action="ir" data-t="perfil" aria-label="Abrir o meu perfil">${avatar(espaco)}</button>`}
         </div>
-      </header>
+      </header>`}
       <main>${conteudo()}</main>
       <nav class="tabs">${abas.slice(0, 3).map(botaoAba).join('')}<button type="button" class="mais ${maisAberto ? 'on' : ''}" data-action="mais" aria-label="Adicionar">+</button>${abas.slice(3).map(botaoAba).join('')}</nav>
       ${maisAberto ? folhaMais() : ''}`;
@@ -1710,6 +1784,22 @@
     if (a === 'sub-ref') { subRef = b.dataset.v; return render(); }
     if (a === 'filtro-rubrica') { filtroRubrica = b.dataset.r; return render(); }
     if (a === 'sub-desp') { subDesp = b.dataset.v; return render(); }
+    if (a === 'ir') { tab = b.dataset.t; window.scrollTo(0, 0); return render(); }
+    if (a === 'ciclo-bloqueio') {
+      const ops = ['1', '5', '15', '30'];
+      const atual = localStorage.getItem('bloqueio_min') || '1';
+      localStorage.setItem('bloqueio_min', ops[(ops.indexOf(atual) + 1) % ops.length]);
+      return render();
+    }
+    if (a === 'exportar') {
+      const tudo = { exportado: new Date().toISOString(), perfil: espaco, pessoal: dados, compras: partilhado, agenda, despesas: contas };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(tudo, null, 2)], { type: 'application/json' }));
+      const l = document.createElement('a');
+      l.href = url; l.download = `couple-goals-${espaco === 'João' ? 'joao' : 'daniela'}-${hoje()}.json`;
+      document.body.appendChild(l); l.click(); l.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return toast('Cópia guardada nas transferências.');
+    }
     if (a === 'abrir-chat') { tab = 'chat'; render(); lerChat().then((h) => { if (h) atualizarChat(); }); return; }
     if (a === 'mais') { maisAberto = !maisAberto; return render(); }
     if (a === 'fechar-mais') { maisAberto = false; return render(); }

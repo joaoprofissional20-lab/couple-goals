@@ -446,3 +446,29 @@ body, input, select, textarea, button { font-family: "Numeros", "Fraunces", Geor
 .interruptor.on i { left: 23px; background: var(--on-primary); }
 .gate .av.gd { margin: 0 auto 6px; display: block; }
 input[type=file] { padding: 10px 14px; font-size: 14px; }
+
+/* ---------- Avatar no topo abre o perfil ---------- */
+.botao-avatar { padding: 0; background: transparent; border-radius: 50%; }
+.botao-avatar .av { width: 38px; height: 38px; }
+
+/* ---------- Definições (lista agrupada) ---------- */
+.topo-def { justify-content: flex-start; gap: 10px; padding-top: 28px; }
+.topo-def h1 { font-size: 32px; margin: 0; }
+.voltar { background: transparent; color: var(--ink); font-size: 34px; line-height: 1; padding: 0 10px 4px 0; font-weight: 300; }
+.def-grupo { margin: 22px 6px 8px; font-size: 12px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--primary-2); }
+.def-cartao { background: var(--card); border-radius: 22px; padding: 2px 16px; box-shadow: var(--sombra); }
+.def-linha-l { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: transparent; color: var(--ink);
+  padding: 15px 0; border-radius: 0; border-bottom: 1px solid var(--line); font-weight: 400; font-size: 16px; }
+.def-cartao > .def-linha-l:last-child { border-bottom: 0; }
+.def-linha-l:disabled { opacity: 1; cursor: default; }
+.def-ic { color: var(--primary-2); display: grid; place-items: center; flex-shrink: 0; }
+.def-txt { flex: 1; min-width: 0; }
+.def-txt small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.def-valor { color: var(--muted); font-size: 15px; white-space: nowrap; }
+.def-seta { color: var(--muted); font-size: 22px; line-height: 1; margin-left: 2px; }
+.def-linha-l .av.pq { width: 30px; height: 30px; }
+.def-linha-l.perigo, .def-linha-l.perigo .def-ic { color: var(--alerta); }
+.bolas-tema { display: flex; gap: 8px; }
+.bolas-tema button { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid var(--line); }
+.bolas-tema button.on { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--primary); }
+.interruptor { display: inline-block; }
