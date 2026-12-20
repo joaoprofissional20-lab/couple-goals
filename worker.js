@@ -179,10 +179,30 @@ async function apiDados(request, env, nome) {
   return erro('Método não permitido.', 405);
 }
 
+// Cores de cada tema para o manifesto (ecrã de arranque e barra do sistema)
+const TEMAS = { 'azul-claro': '#D4BFA7', 'azul-escuro': '#0D1B2A', 'bordo-claro': '#EACED8', 'bordo-escuro': '#2F0909' };
+function manifesto(request) {
+  const m = /(?:^|;\s*)tema=([a-z-]+)/.exec(request.headers.get('Cookie') || '');
+  const tema = m && TEMAS[m[1]] ? m[1] : 'azul-claro';
+  const cor = TEMAS[tema];
+  return new Response(JSON.stringify({
+    id: './', name: 'Couple Goals', short_name: 'Couple Goals',
+    description: 'Planos de treino, refeições, macros, objetivos e lista de compras.',
+    lang: 'pt-PT', start_url: './', scope: './', display: 'standalone',
+    background_color: cor, theme_color: cor,
+    icons: [
+      { src: `icons/${tema}/icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: `icons/${tema}/icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: `icons/${tema}/icon-512-maskable.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+    ]
+  }), { headers: { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'no-store', 'Vary': 'Cookie' } });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const caminho = url.pathname;
+    if (caminho === '/manifest.json') return manifesto(request);
     if (!caminho.startsWith('/api/')) return env.ASSETS.fetch(request);
     await prepararBase(env);
     if (caminho === '/api/chat') return apiChat(request, env, url);
