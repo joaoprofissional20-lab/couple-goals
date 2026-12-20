@@ -480,8 +480,6 @@
     if (m) m.content = TEMAS.find((x) => x[0] === nome)[2];
     // Ícone e ecrã de arranque do tema: o servidor lê este cookie quando o telemóvel volta a pedir o manifesto.
     document.cookie = `tema=${nome}; path=/; max-age=31536000; SameSite=Lax`;
-    document.querySelectorAll('link[rel="icon"]').forEach((l) => { l.href = `icons/${nome}/icon-192.png`; });
-    document.querySelectorAll('link[rel="apple-touch-icon"]').forEach((l) => { l.href = `icons/${nome}/apple-touch-icon.png`; });
     document.querySelectorAll('link[rel="manifest"]').forEach((l) => { l.href = `manifest.json?tema=${nome}`; });
   }
 
@@ -1281,7 +1279,7 @@
     info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'),
     sair: svg('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>')
   };
-  const VERSAO = 'v34';
+  const VERSAO = 'v35';
   // Ecrãs de definições e para onde volta a seta
   const DEF_ECRAS = {
     definicoes: { titulo: 'Definições', volta: 'perfil' },
@@ -1541,7 +1539,7 @@
     const ultima = msgs[msgs.length - 1];
     const titulo = msgs.length > 1 ? `${msgs.length} mensagens de ${nomeDe(ultima.de)}` : `Mensagem de ${nomeDe(ultima.de)}`;
     navigator.serviceWorker && navigator.serviceWorker.ready
-      .then((reg) => reg.showNotification(titulo, { body: ultima.texto.slice(0, 120), icon: `icons/${document.documentElement.dataset.tema || 'azul-claro'}/icon-192.png`, tag: 'chat' }))
+      .then((reg) => reg.showNotification(titulo, { body: ultima.texto.slice(0, 120), icon: 'icons/unico/icon-192.png', tag: 'chat' }))
       .catch(() => {});
   }
 

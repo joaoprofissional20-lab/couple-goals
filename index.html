@@ -22,8 +22,8 @@
     if (m) m.setAttribute('content', cores[t]);
     // O servidor usa este cookie para dar ao telemóvel o ícone e o ecrã de arranque do tema escolhido.
     document.cookie = 'tema=' + t + '; path=/; max-age=31536000; SameSite=Lax';
-    document.write('<link rel="icon" href="icons/' + t + '/icon-192.png" sizes="192x192" type="image/png">' +
-      '<link rel="apple-touch-icon" href="icons/' + t + '/apple-touch-icon.png">' +
+    document.write('<link rel="icon" href="icons/unico/icon-192.png" sizes="192x192" type="image/png">' +
+      '<link rel="apple-touch-icon" href="icons/unico/apple-touch-icon.png">' +
       '<link rel="manifest" href="manifest.json?tema=' + t + '" crossorigin="use-credentials">');
   })();
 </script>
@@ -34,6 +34,7 @@
 </head>
 <body>
 <div id="abertura" class="abertura" aria-hidden="true">
+<img class="abertura-icone" src="icons/unico/icon-512-maskable.png" alt="">
 <svg class="casa" viewBox="0 0 200 200" aria-hidden="true"><defs>
     <filter id="mao" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="7" result="r"/><feDisplacementMap in="SourceGraphic" in2="r" scale="3"/></filter>
     <filter id="fumo" x="-60%" y="-60%" width="220%" height="220%"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="11" result="r"/><feDisplacementMap in="SourceGraphic" in2="r" scale="8" result="d"/><feGaussianBlur in="d" stdDeviation="2.2"/></filter>

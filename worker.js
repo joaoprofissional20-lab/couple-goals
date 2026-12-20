@@ -193,9 +193,9 @@ function manifesto(request) {
     lang: 'pt-PT', start_url: './', scope: './', display: 'standalone',
     background_color: cor, theme_color: cor,
     icons: [
-      { src: `icons/${tema}/icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: `icons/${tema}/icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: `icons/${tema}/icon-512-maskable.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+      { src: 'icons/unico/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: 'icons/unico/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: 'icons/unico/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
     ]
   }), { headers: { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'no-store', 'Vary': 'Cookie' } });
 }
