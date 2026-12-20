@@ -182,8 +182,10 @@ async function apiDados(request, env, nome) {
 // Cores de cada tema para o manifesto (ecrã de arranque e barra do sistema)
 const TEMAS = { 'azul-claro': '#D4BFA7', 'azul-escuro': '#0D1B2A', 'bordo-claro': '#EACED8', 'bordo-escuro': '#2F0909' };
 function manifesto(request) {
+  // O tema vem no endereço do manifesto (?tema=...), com o cookie como reserva.
+  const pedido = new URL(request.url).searchParams.get('tema');
   const m = /(?:^|;\s*)tema=([a-z-]+)/.exec(request.headers.get('Cookie') || '');
-  const tema = m && TEMAS[m[1]] ? m[1] : 'azul-claro';
+  const tema = TEMAS[pedido] ? pedido : (m && TEMAS[m[1]] ? m[1] : 'azul-claro');
   const cor = TEMAS[tema];
   return new Response(JSON.stringify({
     id: './', name: 'Couple Goals', short_name: 'Couple Goals',

@@ -23,10 +23,10 @@
     // O servidor usa este cookie para dar ao telemóvel o ícone e o ecrã de arranque do tema escolhido.
     document.cookie = 'tema=' + t + '; path=/; max-age=31536000; SameSite=Lax';
     document.write('<link rel="icon" href="icons/' + t + '/icon-192.png" sizes="192x192" type="image/png">' +
-      '<link rel="apple-touch-icon" href="icons/' + t + '/apple-touch-icon.png">');
+      '<link rel="apple-touch-icon" href="icons/' + t + '/apple-touch-icon.png">' +
+      '<link rel="manifest" href="manifest.json?tema=' + t + '" crossorigin="use-credentials">');
   })();
 </script>
-<link rel="manifest" href="manifest.json" crossorigin="use-credentials">
 <link rel="preload" href="fonts/fraunces-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/fraunces-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/beth-ellen-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
