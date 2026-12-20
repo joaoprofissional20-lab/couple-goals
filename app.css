@@ -313,3 +313,125 @@ main > *:nth-child(4) { animation-delay: .15s; }
 /* Receitas sem foto: ilustração com emojis */
 .rec-ilus { display: grid; place-items: center; font-size: 64px; letter-spacing: 8px;
   background: radial-gradient(circle at 50% 55%, var(--card) 0 34%, var(--card-2) 35% 100%); }
+
+/* ---------- Estilo do esboço: títulos pequenos, anéis, grelha, segmentado ---------- */
+.card { border-radius: 22px; padding: 16px 18px; border: 0; }
+.card > h2:not(.titulo), .card > summary { font-size: 12px; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); font-weight: 600; margin: 0 0 10px; }
+.card > h2 .emo { font-size: 15px; }
+.card > h2.titulo { font-size: 19px; }
+.rec-foto { width: calc(100% + 36px); margin: -16px -18px 14px; border-radius: 22px 22px 0 0; }
+
+.seg { display: flex; gap: 4px; padding: 4px; background: var(--card); border-radius: 999px; margin: 10px 0 4px; }
+.seg button { flex: 1; background: transparent; color: var(--muted); padding: 9px 6px; font-size: 14px; font-weight: 600; }
+.seg button.on { background: var(--primary); color: var(--on-primary); }
+
+.anel { display: flex; align-items: center; gap: 16px; }
+.anel-c { --p: 0; width: 88px; height: 88px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center;
+  background: conic-gradient(var(--primary) calc(var(--p) * 1%), var(--card-2) 0); }
+.anel-c > div { width: 68px; height: 68px; border-radius: 50%; background: var(--card); display: grid; place-items: center; font-weight: 800; font-size: 16px; }
+.anel-t { flex: 1; min-width: 0; font-size: 14px; }
+.anel-titulo { font-size: 12px; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+.fina { margin-top: 6px; }
+.fina small { color: var(--muted); font-size: 12px; }
+.fina .trilho { height: 6px; margin-top: 4px; }
+
+.grelha-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+.grelha-dias small { color: var(--muted); font-size: 11px; }
+.grelha-dias .q { aspect-ratio: 1; border-radius: 8px; background: var(--card-2); display: block; }
+.grelha-dias .q.f1 { background: color-mix(in srgb, var(--primary) 40%, var(--card-2)); }
+.grelha-dias .q.f3 { background: var(--primary); }
+.grelha-dias .q.fut { opacity: .45; }
+.grelha-dias .q.hoje { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+.valor-grande { font-size: 32px; font-weight: 800; letter-spacing: -.02em; margin: 0 0 4px; }
+
+.chip-link { display: inline-block; text-decoration: none; background: var(--card-2); color: var(--ink); padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: 14px; }
+
+.linha-tempo { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.evento { display: flex; gap: 12px; align-items: stretch; }
+.ev-hora { width: 54px; flex-shrink: 0; padding-top: 10px; display: flex; flex-direction: column; font-size: 13px; }
+.ev-hora small { color: var(--muted); }
+.ev-card { flex: 1; display: flex; justify-content: space-between; gap: 8px; background: var(--card-2); border-left: 4px solid var(--primary); border-radius: 14px; padding: 10px 12px; font-size: 14px; }
+
+/* ---------- Botão + e folha de adicionar ---------- */
+.tabs { align-items: center; }
+.tabs .mais { flex: 0 0 56px; width: 56px; height: 56px; margin: -26px 2px 0; padding: 0; border-radius: 50%;
+  background: var(--primary); color: var(--on-primary); font-size: 30px; font-weight: 400; line-height: 1;
+  display: grid; place-items: center; box-shadow: 0 8px 20px rgba(0, 0, 0, .25); transition: transform .2s; }
+.tabs .mais.on { transform: rotate(45deg); }
+.folha-fundo { position: fixed; inset: 0; background: rgba(0, 0, 0, .35); z-index: 30; animation: aparece .2s ease; }
+.folha { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: min(560px, 100vw); z-index: 31;
+  background: var(--card); border-radius: 26px 26px 0 0; padding: 10px 18px calc(110px + env(safe-area-inset-bottom));
+  box-shadow: var(--sombra); animation: sobeFolha .25s ease; }
+.folha-pega { width: 40px; height: 5px; border-radius: 999px; background: var(--line); margin: 0 auto 12px; }
+.folha h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); font-weight: 600; }
+.folha-grelha { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.folha-grelha button { display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--card-2); color: var(--ink);
+  border-radius: 18px; padding: 14px 6px; font-size: 13px; font-weight: 600; }
+.folha-grelha .emo { font-size: 26px; }
+@keyframes aparece { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sobeFolha { from { transform: translate(-50%, 40px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+
+/* ---------- Calendário da agenda ---------- */
+.cal-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.cal-topo b { font-size: 16px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.cal small { color: var(--muted); font-size: 11px; padding-bottom: 4px; }
+.dia-cal { position: relative; aspect-ratio: 1; padding: 0; border-radius: 12px; background: transparent; color: var(--ink); font-weight: 600; font-size: 14px; }
+.dia-cal.hoje { box-shadow: inset 0 0 0 2px var(--primary); }
+.dia-cal.sel { background: var(--primary); color: var(--on-primary); }
+.dia-cal i { position: absolute; bottom: 5px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--primary); }
+.dia-cal.sel i { background: var(--on-primary); }
+
+/* ---------- Chat ---------- */
+.topo-dir { display: flex; align-items: center; gap: 10px; }
+.chat-btn { position: relative; width: 38px; height: 38px; padding: 0; border-radius: 50%; background: var(--card); color: var(--ink); display: grid; place-items: center; font-size: 18px; }
+.chat-btn.on { background: var(--primary); }
+.badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  background: var(--alerta); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; font-style: normal; }
+.chat { display: flex; flex-direction: column; padding: 12px; }
+.chat-lista { height: calc(100vh - 330px); min-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px 8px; }
+.chat-dia { align-self: center; font-size: 11px; color: var(--muted); background: var(--card-2); padding: 3px 10px; border-radius: 999px; margin: 6px 0; }
+.bolha { display: flex; align-items: flex-end; gap: 6px; max-width: 82%; }
+.bolha > div { background: var(--card-2); border-radius: 18px 18px 18px 6px; padding: 8px 12px; }
+.bolha p { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 15px; }
+.bolha small { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; text-align: right; }
+.bolha.eu { align-self: flex-end; }
+.bolha.eu > div { background: var(--primary); color: var(--on-primary); border-radius: 18px 18px 6px 18px; }
+.bolha.eu small { color: var(--on-primary); opacity: .7; }
+.chat-form { display: flex; gap: 8px; margin-top: 8px; }
+.chat-form input { flex: 1; }
+.chat-form button { width: 48px; padding: 0; font-size: 18px; }
+/* Barra com o botão + : mais larga e acima da folha, para o + (×) fechar a folha */
+.tabs { width: min(480px, calc(100vw - 16px)); gap: 0; padding: 6px 4px; z-index: 40; }
+.tabs button { min-width: 0; padding: 8px 1px; }
+.tabs button span { font-size: 9.5px; }
+
+/* ---------- Letra: Fraunces (gratuita, parecida com The Seasons) ----------
+   Negrito nos títulos e destaques; leve (300) no resto da app. */
+@font-face { font-family: "Fraunces"; src: url("fonts/fraunces-latin-300-normal.woff2") format("woff2"); font-weight: 300; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url("fonts/fraunces-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url("fonts/fraunces-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+body, input, select, textarea, button { font-family: "Fraunces", Georgia, "Times New Roman", serif; }
+body { font-weight: 300; }
+input, select, textarea { font-weight: 300; }
+h1, h2, .card > h2.titulo, .valor-grande, .anel-c > div, .cal-topo b { font-weight: 700; letter-spacing: -.01em; }
+.card > h2:not(.titulo), .card > summary, .anel-titulo, .folha h2 { font-weight: 600; letter-spacing: .6px; }
+b, strong, .lista li b, .dia-pill b { font-weight: 600; }
+button, .chip-link, .seg button, .tabs button, .temas button { font-weight: 600; }
+.topo small, .muted, small { font-weight: 300; }
+.abertura .nome { font-family: "Fraunces", Georgia, serif; font-weight: 300; }
+
+/* Números grandes em DM Serif Display (gratuita, serifada de contraste) */
+@font-face { font-family: "DM Serif Display"; src: url("fonts/dm-serif-display-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+.valor-grande, .anel-c > div, .dia-pill b, .dia-cal { font-family: "DM Serif Display", Georgia, serif; font-weight: 400; letter-spacing: 0; }
+
+/* Todos os números da app em DM Serif Display: uma letra só para os algarismos,
+   posta à frente da Fraunces, por isso qualquer número em qualquer sítio usa-a. */
+@font-face { font-family: "Numeros"; src: url("fonts/dm-serif-display-latin-400-normal.woff2") format("woff2"); font-weight: 100 900; unicode-range: U+0030-0039; font-display: swap; }
+body, input, select, textarea, button { font-family: "Numeros", "Fraunces", Georgia, "Times New Roman", serif; font-synthesis-weight: none; }
+.valor-grande, .anel-c > div, .dia-pill b, .dia-cal { font-family: "Numeros", "DM Serif Display", Georgia, serif; }
+
+/* Menu de baixo: ícones de linha na cor do tema (opção C) */
+.tabs button svg { width: 22px; height: 22px; transition: transform .2s; }
+.tabs button.on svg { animation: salto .45s cubic-bezier(.3, 1.6, .5, 1); }

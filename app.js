@@ -873,6 +873,21 @@
     </section>`;
   }
 
+  // Anel de progresso (como no esboço)
+  function anel(pct, centro, titulo, linhas) {
+    const v = Math.max(0, Math.min(100, Math.round(pct)));
+    return `<section class="card anel"><div class="anel-c" style="--p:${v}"><div>${centro}</div></div>
+      <div class="anel-t"><div class="anel-titulo">${titulo}</div>${linhas}</div></section>`;
+  }
+  // Barra fina com rótulo
+  const barraFina = (nome, valor, meta, un) => {
+    const pct = meta > 0 ? Math.min(100, Math.round((valor / meta) * 100)) : 0;
+    return `<div class="fina"><small>${nome} ${Math.round(valor)} / ${meta} ${un}</small><div class="trilho"><i style="width:${pct}%"></i></div></div>`;
+  };
+  // Controlo segmentado (Diário/Receitas, Despesas/Conta conjunta)
+  const segmentado = (acao, atual, opcoes) => `<div class="seg">${opcoes.map(([k, l]) =>
+    `<button type="button" data-action="${acao}" data-v="${k}" class="${atual === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+
   function barra(nome, valor, meta, un) {
     const pct = meta > 0 ? Math.min(100, Math.round((valor / meta) * 100)) : 0;
     return `<div class="barra"><div><span>${nome}</span><span>${Math.round(valor)} / ${meta} ${un}</span></div>
@@ -927,7 +942,7 @@
         return `<section class="card" data-receita="${esc(r.id)}" ${receitaOculta(r) ? 'hidden' : ''}>
           ${r.id.startsWith('eb-') ? `<img class="rec-foto" src="img/receitas/${esc(r.id)}.jpg" alt="" loading="lazy">`
             : `<div class="rec-foto rec-ilus" aria-hidden="true">${emo(ILUS_RECEITA[r.id] || '🍽️')}</div>`}
-          <h2>${esc(r.nome)}</h2>
+          <h2 class="titulo">${esc(r.nome)}</h2>
           <p class="muted">${emo(EMO_REFEICAO[r.tipo] || '🍴')} ${esc(r.tipo)} · ${emo('⏱️')} ${r.tempo} min · ${esc(r.equip.join(', '))}</p>
           <p class="muted">Por porção (${p.peso} g): ${p.kcal} kcal · P ${p.p} g · H ${p.h} g · G ${p.gord} g</p>
           ${r.fonte ? `<p class="muted">Fonte: ${esc(r.fonte)}</p>` : ''}
@@ -952,6 +967,37 @@
   // Dia da semana cujo plano se aplica (com a troca desta semana, se existir).
   const idxPlano = (idx, iso) => { const m = (dados.trocas || {})[semanaDe(iso)] || {}; return m[idx] !== undefined ? Number(m[idx]) : idx; };
 
+  const EMO_SPLIT = { 'Empurrar': '🏋️', 'Pernas': '🦵', 'Puxar': '💪', 'Muay Thai': '🥊', 'Corpo inteiro': '🤸', 'Corrida': '🏃', 'Descanso': '😴' };
+  // Treinos seguidos: conta para trás a partir de hoje, salta os dias de descanso, para no primeiro treino falhado.
+  function sequencia() {
+    const d = new Date(hoje() + 'T12:00:00');
+    if (!dados.feitos[hoje()]) d.setDate(d.getDate() - 1);
+    let n = 0;
+    for (let i = 0; i < 120; i++) {
+      const iso = d.toLocaleDateString('en-CA');
+      if (dados.feitos[iso]) n++;
+      else if (nomeSplit(idxPlano(diaIdx(iso), iso)) !== 'Descanso') break;
+      d.setDate(d.getDate() - 1);
+    }
+    return n;
+  }
+  // Grelha das últimas 4 semanas (segunda a domingo): cheio = feito, meio = começado, vazio = nada.
+  function cartaoConsistencia() {
+    const seg = new Date(semana()[0] + 'T12:00:00');
+    seg.setDate(seg.getDate() - 21);
+    const quad = [];
+    for (let i = 0; i < 28; i++) {
+      const iso = seg.toLocaleDateString('en-CA');
+      const checks = Object.values((dados.checks || {})[iso] || {}).filter(Boolean).length;
+      const nivel = dados.feitos[iso] ? 'f3' : checks ? 'f1' : '';
+      const fut = iso > hoje() ? ' fut' : '';
+      quad.push(`<i class="q ${nivel}${fut}${iso === hoje() ? ' hoje' : ''}" title="${iso}"></i>`);
+      seg.setDate(seg.getDate() + 1);
+    }
+    return `<section class="card"><h2>${emo('🔥')} Consistência · 4 semanas</h2>
+      <div class="grelha-dias">${DIAS.map((d) => `<small>${d.slice(0, 1)}</small>`).join('')}${quad.join('')}</div></section>`;
+  }
+
   function vTreino() {
     const idx = diaIdx(dataSel);
     const origem = idxPlano(idx, dataSel);
@@ -961,12 +1007,19 @@
     const marcados = (dados.checks || {})[dataSel] || {};
     const trocas = (dados.trocas || {})[semanaDe(dataSel)] || {};
     const recentes = Object.keys(dados.feitos).sort().reverse().slice(0, 7);
+    // Semana atual: treinos planeados (dias sem descanso) e feitos
+    const dias = semana();
+    const planeados = dias.filter((d) => nomeSplit(idxPlano(diaIdx(d), d)) !== 'Descanso');
+    const feitosSemana = planeados.filter((d) => dados.feitos[d]).length;
     return `
       ${faixaSemana()}
+      ${anel(planeados.length ? feitosSemana / planeados.length * 100 : 0, `${feitosSemana}/${planeados.length}`,
+        `${emo('🏆')} Esta semana`, `<div>${feitosSemana} de ${planeados.length} treinos feitos</div><small class="muted">${emo('⚡')} Sequência: ${sequencia()} treinos seguidos</small>`)}
+      ${cartaoConsistencia()}
       <div class="row"><label>Data <input type="date" data-date value="${dataSel}"></label>
         <span class="pill">${DIAS[idx]}</span></div>
       <section class="card">
-        <h2>${emo('🏋️')} ${esc(nome)}</h2>
+        <h2>${emo(EMO_SPLIT[nome] || '🏋️')} Hoje · ${esc(nome)}</h2>
         ${origem !== idx ? `<p class="muted">Esta semana, ${DIAS[idx].toLowerCase()} segue o plano de ${DIAS[origem].toLowerCase()}.</p>` : ''}
         ${exercicios.length
           ? `<ul class="lista checklist">${exercicios.map((e, i) => `<li><label>
@@ -1058,12 +1111,8 @@
     const lista = todosAlimentos();
     return `
       <div class="row"><label>Data <input type="date" data-date value="${dataSel}"></label></div>
-      <section class="card"><h2>${emo('🔥')} Totais do dia</h2>
-        ${barra('Calorias', tot.kcal, o.kcal, 'kcal')}
-        ${barra('Proteína', tot.p, o.p, 'g')}
-        ${barra('Hidratos', tot.h, o.h, 'g')}
-        ${barra('Gordura', tot.g, o.g, 'g')}
-      </section>
+      ${anel(o.kcal ? tot.kcal / o.kcal * 100 : 0, Math.round(tot.kcal), `${emo('🔥')} de ${o.kcal} kcal`,
+        barraFina(emo('💪') + ' Proteína', tot.p, o.p, 'g') + barraFina(emo('🍚') + ' Hidratos', tot.h, o.h, 'g') + barraFina(emo('🥑') + ' Gordura', tot.g, o.g, 'g'))}
       ${REFEICOES.map((r) => `
         <section class="card"><h2>${emo(EMO_REFEICAO[r] || '🍴')} ${esc(r)}</h2>
           <ul class="lista">${(dia[r] || []).map((it, i) => {
@@ -1128,14 +1177,8 @@
   }
 
   function vCompras() {
-    return `<section class="card"><h2>${emo('🏪')} Lojas online</h2>
-      <div class="stack">
-        <a class="botao-link" href="https://www.continente.pt" target="_blank" rel="noopener">Continente</a>
-        <a class="botao-link" href="https://www.pingodoce.pt" target="_blank" rel="noopener">Pingo Doce</a>
-        <a class="botao-link" href="https://www.auchan.pt" target="_blank" rel="noopener">Auchan</a>
-      </div>
-    </section>
-    <section class="card"><h2>${emo('📝')} Lista de compras</h2>
+    const porComprar = partilhado.compras.filter((c) => !c.feito).length;
+    return `<section class="card"><h2>${emo('📝')} Lista de compras · ${porComprar} por comprar</h2>
       <form data-form="compra" class="row"><input name="item" placeholder="Ex.: frango, aveia, banana" required>
         <button>Adicionar</button></form>
       <ul class="lista">${partilhado.compras.map((c, i) => `<li>
@@ -1143,8 +1186,17 @@
         <span class="${c.feito ? 'riscado' : ''}">${esc(c.nome)}</span></label>
         <button class="x" data-action="rem-compra" data-i="${i}" aria-label="Remover">×</button></li>`).join('')
         || '<li class="muted">Lista vazia</li>'}</ul>
-      ${partilhado.compras.length ? '<button class="ghost" data-action="copiar-compras">Copiar lista</button>' : ''}
-      ${partilhado.compras.some((c) => c.feito) ? '<button class="ghost" data-action="limpar-compras">Limpar comprados</button>' : ''}
+      <div class="chips">
+        ${partilhado.compras.length ? `<button type="button" data-action="copiar-compras">${emo('📋')} Copiar lista</button>` : ''}
+        ${partilhado.compras.some((c) => c.feito) ? `<button type="button" data-action="limpar-compras">${emo('🧹')} Limpar comprados</button>` : ''}
+      </div>
+    </section>
+    <section class="card"><h2>${emo('🏪')} Lojas</h2>
+      <div class="chips">
+        <a class="chip-link" href="https://www.continente.pt" target="_blank" rel="noopener">Continente</a>
+        <a class="chip-link" href="https://www.pingodoce.pt" target="_blank" rel="noopener">Pingo Doce</a>
+        <a class="chip-link" href="https://www.auchan.pt" target="_blank" rel="noopener">Auchan</a>
+      </div>
     </section>`;
   }
 
@@ -1154,7 +1206,7 @@
     return `${cardInstalar()}
       <section class="card perfil-topo">
         ${avatar(espaco, 'gd')}
-        <h2>${esc(espaco)}</h2>
+        <h2 class="titulo">${esc(espaco)}</h2>
         <p class="muted">Esta é a tua conta neste telemóvel.</p>
         <button class="ghost" data-action="trocar">Trocar de pessoa</button>
       </section>
@@ -1209,11 +1261,94 @@
   const DESPESAS_FREQUENTES = ['Supermercado', 'Coverflex', 'Nespresso', 'Meo', 'Luz', 'Água', 'Gás', 'Ginásio', 'Combustível', 'Via Verde'];
   let filtroRubrica = '';
   let subDesp = 'despesas'; // 'despesas' ou 'conjunta'
+  let maisAberto = false;              // folha do botão +
+  let agMes = hoje().slice(0, 7);      // mês do calendário da agenda
+  let agDia = '';                      // dia escolhido no calendário
+  let chat = JSON.parse(localStorage.getItem('cache:chat') || '[]');
   const eur = (v) => (Math.round((Number(v) || 0) * 100) / 100).toFixed(2).replace('.', ',') + ' €';
 
   function segRefeicoes() {
-    return `<div class="row">${[['diario', 'Diário'], ['receitas', 'Receitas']].map(([k, l]) =>
-      `<button type="button" data-action="sub-ref" data-v="${k}" class="${subRef === k ? '' : 'ghost'}">${l}</button>`).join('')}</div>`;
+    return segmentado('sub-ref', subRef, [['diario', emo('📓') + ' Diário'], ['receitas', emo('👩‍🍳') + ' Receitas']]);
+  }
+
+  const NOMES_MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  // Calendário do mês: um ponto nos dias com eventos; tocar num dia mostra o que está marcado.
+  function calendario(ev) {
+    const [a, m] = agMes.split('-').map(Number);
+    const inicio = (new Date(a, m - 1, 1).getDay() + 6) % 7;
+    const nDias = new Date(a, m, 0).getDate();
+    const conta = {};
+    ev.forEach((e) => { conta[e.data] = (conta[e.data] || 0) + 1; });
+    let cel = '<span></span>'.repeat(inicio);
+    for (let d = 1; d <= nDias; d++) {
+      const iso = `${agMes}-${String(d).padStart(2, '0')}`;
+      cel += `<button type="button" data-action="ag-dia" data-d="${iso}" class="dia-cal ${iso === hoje() ? 'hoje' : ''} ${iso === agDia ? 'sel' : ''}">${d}${conta[iso] ? '<i></i>' : ''}</button>`;
+    }
+    return `<section class="card"><div class="cal-topo">
+        <button type="button" class="x" data-action="ag-mes" data-d="-1" aria-label="Mês anterior">‹</button>
+        <b>${NOMES_MES[m - 1]} ${a}</b>
+        <button type="button" class="x" data-action="ag-mes" data-d="1" aria-label="Mês seguinte">›</button></div>
+      <div class="cal">${DIAS.map((x) => `<small>${x.slice(0, 1)}</small>`).join('')}${cel}</div></section>`;
+  }
+
+  // ---------- Chat interno ----------
+  const lidoAte = () => Number(localStorage.getItem('chatLido:' + espaco) || 0);
+  const naoLidas = () => chat.filter((m) => m.id > lidoAte() && m.de !== espaco).length;
+  function marcarLido() { if (chat.length) localStorage.setItem('chatLido:' + espaco, chat[chat.length - 1].id); }
+  async function lerChat() {
+    try {
+      const ult = chat.length ? chat[chat.length - 1].id : 0;
+      const r = await fetch('/api/chat?depois=' + ult, { cache: 'no-store' });
+      if (!r.ok) return false;
+      const novas = await r.json();
+      if (!Array.isArray(novas) || !novas.length) return false;
+      chat = [...chat, ...novas].slice(-300);
+      localStorage.setItem('cache:chat', JSON.stringify(chat));
+      return true;
+    } catch (e) { return false; }
+  }
+  // Atualiza só a lista de mensagens e o contador, sem redesenhar o ecrã (não perde o que estás a escrever).
+  async function atualizarChat() {
+    if (!(await lerChat())) return;
+    const l = $('#chat-lista');
+    if (tab === 'chat' && l) { l.innerHTML = bolhas(); l.scrollTop = l.scrollHeight; marcarLido(); }
+    const b = $('#chat-badge');
+    if (b) { const n = tab === 'chat' ? 0 : naoLidas(); b.textContent = n; b.hidden = !n; }
+  }
+  function bolhas() {
+    let dia = '';
+    return chat.map((m) => {
+      const d = new Date(m.criado);
+      const iso = d.toLocaleDateString('en-CA');
+      const sep = iso !== dia ? `<div class="chat-dia">${iso === hoje() ? 'Hoje' : `${d.getDate()} ${NOMES_MES[d.getMonth()].slice(0, 3).toLowerCase()}`}</div>` : '';
+      dia = iso;
+      const eu = m.de === espaco;
+      return `${sep}<div class="bolha ${eu ? 'eu' : ''}">${eu ? '' : avatar(m.de, 'pq')}<div><p>${esc(m.texto)}</p><small>${d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}</small></div></div>`;
+    }).join('');
+  }
+  function vChat() {
+    return `<section class="card chat">
+        <div id="chat-lista" class="chat-lista">${bolhas() || `<p class="muted centro">${emo('💌')} Ainda sem mensagens. Escreve a primeira!</p>`}</div>
+        <form data-form="chat" class="chat-form"><input name="texto" placeholder="Escreve uma mensagem" autocomplete="off" maxlength="2000">
+          <button aria-label="Enviar">➤</button></form>
+      </section>`;
+  }
+
+  // ---------- Botão + (adicionar rapidamente) ----------
+  const OPCOES_MAIS = [
+    ['despesa', '💶', 'Despesa', 'despesas', '[data-form="despesa"] [name=descricao]'],
+    ['compra', '🛒', 'Compras', 'compras', '[data-form="compra"] [name=item]'],
+    ['evento', '📅', 'Evento', 'agenda', '[data-form="evento"] [name=titulo]'],
+    ['alimento', '🍽️', 'Refeição', 'refeicoes', '[data-pesquisa]'],
+    ['treino', '✅', 'Treino feito', 'treino', '[data-form="feito"] [name=notas]'],
+    ['mensagem', '💬', 'Mensagem', 'chat', '[data-form="chat"] [name=texto]']
+  ];
+  function folhaMais() {
+    return `<div class="folha-fundo" data-action="fechar-mais"></div>
+      <div class="folha" role="dialog" aria-label="Adicionar"><div class="folha-pega"></div>
+        <h2>O que queres adicionar?</h2>
+        <div class="folha-grelha">${OPCOES_MAIS.map(([k, e, l]) => `<button type="button" data-action="mais-ir" data-o="${k}">${emo(e)}<span>${l}</span></button>`).join('')}</div>
+      </div>`;
   }
 
   function vAgenda() {
@@ -1221,19 +1356,26 @@
     const ev = (agenda.eventos || []).slice().sort((a, b) => (a.data + (a.hora || '')).localeCompare(b.data + (b.hora || '')));
     const futuros = ev.filter((e) => e.data >= hojeIso);
     const passados = ev.filter((e) => e.data < hojeIso).reverse();
-    const item = (e) => `<li><span><b>${esc(e.titulo)}</b><br><small>${esc(e.data)}${e.hora ? ' · ' + esc(e.hora) : ''}${e.local ? ' · ' + esc(e.local) : ''} · ${esc(e.quem)}</small>${e.notas ? `<br><small class="muted">${esc(e.notas)}</small>` : ''}</span>
-      <button class="x" data-action="rem-evento" data-id="${esc(e.id)}" aria-label="Remover">×</button></li>`;
-    return `<section class="card"><h2>Nova entrada</h2>
+    const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    const quemAv = (q) => q === 'Ambos' ? ambos('pq') : avatar(q, 'pq');
+    const item = (e) => `<li class="evento"><div class="ev-hora"><b>${Number(String(e.data).slice(8))} ${MESES[Number(String(e.data).slice(5, 7)) - 1] || ''}</b><small>${esc(e.hora || '')}</small></div>
+      <div class="ev-card"><div><b>${esc(e.titulo)}</b>${e.local ? `<br><small class="muted">${emo('📍')} ${esc(e.local)}</small>` : ''}${e.notas ? `<br><small class="muted">${esc(e.notas)}</small>` : ''}</div>
+        <span class="rubrica">${quemAv(e.quem)}<button class="x" data-action="rem-evento" data-id="${esc(e.id)}" aria-label="Remover">×</button></span></div></li>`;
+    const doDia = agDia ? ev.filter((e) => e.data === agDia) : [];
+    return `${calendario(ev)}
+      ${agDia ? `<section class="card"><h2>${emo('📌')} ${Number(agDia.slice(8))} ${MESES[Number(agDia.slice(5, 7)) - 1]}</h2>
+        <ul class="linha-tempo">${doDia.map(item).join('') || '<li class="muted">Nada marcado neste dia. Usa o formulário em baixo para adicionar.</li>'}</ul></section>` : ''}
+      <section class="card"><h2>${emo('🗓️')} Próximos</h2>
+        <ul class="linha-tempo">${futuros.map(item).join('') || '<li class="muted">Sem eventos marcados</li>'}</ul></section>
+      ${passados.length ? `<details class="card"><summary><b>Passados</b></summary><ul class="linha-tempo">${passados.map(item).join('')}</ul></details>` : ''}
+      <section class="card"><h2>${emo('➕')} Nova entrada</h2>
       <form data-form="evento" class="stack">
         <input name="titulo" placeholder="Título" required>
-        <div class="row"><input name="data" type="date" value="${hojeIso}" required><input name="hora" type="time"></div>
+        <div class="row"><input name="data" type="date" value="${agDia || hojeIso}" required><input name="hora" type="time"></div>
         <div class="row"><input name="local" placeholder="Local (opcional)"><select name="quem"><option>Ambos</option><option>João</option><option>Daniela</option></select></div>
         <textarea name="notas" rows="2" placeholder="Notas (opcional)"></textarea>
         <button>Adicionar à agenda</button>
-      </form></section>
-      <section class="card"><h2>${emo('🗓️')} Próximos</h2>
-        <ul class="lista">${futuros.map(item).join('') || '<li class="muted">Sem eventos marcados</li>'}</ul></section>
-      ${passados.length ? `<details class="card"><summary><b>Passados</b></summary><ul class="lista">${passados.map(item).join('')}</ul></details>` : ''}`;
+      </form></section>`;
   }
 
   // ---------- Despesas partilhadas ----------
@@ -1252,8 +1394,7 @@
   }
 
   function segDespesas() {
-    return `<div class="row">${[['despesas', 'Despesas'], ['conjunta', 'Conta conjunta']].map(([k, l]) =>
-      `<button type="button" data-action="sub-desp" data-v="${k}" class="${subDesp === k ? '' : 'ghost'}">${l}</button>`).join('')}</div>`;
+    return segmentado('sub-desp', subDesp, [['despesas', emo('🧾') + ' Despesas'], ['conjunta', emo('🏦') + ' Conta conjunta']]);
   }
 
   function vDespesas() {
@@ -1276,12 +1417,8 @@
     const divisao = (x) => x.pagou === CONJUNTA ? 'conta conjunta' : (x.dividir ? 'dividida pelos 2' : `só ${esc(x.pagou)}`);
     return `
       <div class="row"><label>Mês <input type="month" data-mes value="${esc(mesDespesas)}"></label></div>
-      <section class="card"><h2>${emo('⚖️')} Saldo entre os dois</h2>
-        <p><b>${saldoTxt}</b></p>
-        ${emDia ? '' : `<button data-action="acertar" data-de="${devedor}" data-valor="${Math.abs(s).toFixed(2)}">Registar acerto de ${eur(Math.abs(s))}</button>`}
-      </section>
-      <section class="card"><h2>${emo('📊')} Onde gastámos</h2>
-        <p class="muted">Total do mês: <b>${eur(total)}</b></p>
+      <section class="card"><h2>${emo('📊')} Gasto este mês</h2>
+        <p class="valor-grande">${eur(total)}</p>
         ${total > 0 ? `<div class="pilha">${porCat.map(([, v], i) => `<span style="width:${(v / total * 100).toFixed(1)}%;opacity:${Math.max(0.25, 1 - i * 0.12).toFixed(2)}"></span>`).join('')}</div>` : ''}
         ${porCat.length ? `
           <div class="row" style="margin:6px 0"><b>${emo('📌')} Fixas</b><b>${eur(soma(fixas))}</b></div>
@@ -1289,6 +1426,10 @@
           <div class="row" style="margin:6px 0"><b>${emo('🔄')} Variáveis</b><b>${eur(soma(variaveis))}</b></div>
           <ul class="lista">${linhas(variaveis) || '<li class="muted">Sem despesas variáveis neste mês</li>'}</ul>`
           : '<p class="muted">Sem despesas neste mês.</p>'}
+      </section>
+      <section class="card"><h2>${emo('⚖️')} Saldo entre os dois</h2>
+        <p><b>${saldoTxt}</b></p>
+        ${emDia ? '' : `<button data-action="acertar" data-de="${devedor}" data-valor="${Math.abs(s).toFixed(2)}">Registar acerto de ${eur(Math.abs(s))}</button>`}
       </section>
       <section class="card"><h2>${emo('➕')} Nova despesa</h2>
         <div class="chips">${DESPESAS_FREQUENTES.map((d) => `<button type="button" data-action="frequente" data-d="${esc(d)}">${esc(d)}</button>`).join('')}</div>
@@ -1338,7 +1479,7 @@
     return `
       <section class="card"><h2>${emo('🏦')} Conta conjunta</h2>
         <p class="muted">Saldo disponível</p>
-        <p style="font-size:32px;font-weight:800;margin:0 0 6px">${eur(saldo)}</p>
+        <p class="valor-grande">${eur(saldo)}</p>
         <div class="row" style="margin:6px 0">
           <span class="rubrica">${avatar('João', 'pq')} <small class="muted">depositou ${eur(somaTipo('deposito', 'João'))}</small></span>
           <span class="rubrica">${avatar('Daniela', 'pq')} <small class="muted">depositou ${eur(somaTipo('deposito', 'Daniela'))}</small></span>
@@ -1346,7 +1487,7 @@
         ${pagasPelaConta ? `<p class="muted">Despesas pagas pela conta: ${eur(pagasPelaConta)}</p>` : ''}
       </section>
       <section class="card"><h2>${emo('🐷')} Poupança${p.nome ? ': ' + esc(p.nome) : ''}</h2>
-        <p style="font-size:26px;font-weight:800;margin:0">${eur(poupanca)}${objetivo ? ` <small class="muted" style="font-size:15px;font-weight:500">de ${eur(objetivo)}</small>` : ''}</p>
+        <p class="valor-grande" style="font-size:28px">${eur(poupanca)}${objetivo ? ` <small class="muted" style="font-size:15px;font-family:Fraunces, serif">de ${eur(objetivo)}</small>` : ''}</p>
         ${objetivo ? `<div class="trilho"><i style="width:${pct}%"></i></div><p class="muted">${pct}% do objetivo</p>` : ''}
         <details><summary><b>Definir objetivo</b></summary>
           <form data-form="poupanca" class="stack" style="margin-top:10px">
@@ -1377,6 +1518,7 @@
     if (tab === 'agenda') return vAgenda();
     if (tab === 'despesas') return segDespesas() + (subDesp === 'conjunta' ? vConjunta() : vDespesas());
     if (tab === 'perfil') return vPerfil();
+    if (tab === 'chat') return vChat();
     return vCompras();
   }
 
@@ -1387,12 +1529,23 @@
     if (oferecerBio) { root.innerHTML = telaOfertaBio(); return; }
     if (!espaco) { root.innerHTML = telaEspaco(); return; }
     const abas = [['treino', 'Treino'], ['refeicoes', 'Refeições'], ['compras', 'Compras'], ['agenda', 'Agenda'], ['despesas', 'Despesas'], ['perfil', 'Perfil']];
+    const botaoAba = ([k, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}" aria-label="${l}">${ICONES[k]}<span>${l}</span></button>`;
+    const n = tab === 'chat' ? 0 : naoLidas();
+    // Guarda o que estava a ser escrito no chat, para não se perder quando o ecrã é redesenhado.
+    const campo = $('[data-form="chat"] [name=texto]');
+    const textoChat = campo ? campo.value : '';
     root.innerHTML = `
-      <header class="topo"><div><small>${saudacao()}, ${esc(espaco)} ${emo('👋')}</small><h1>${esc(abas.find(([k]) => k === tab)[1])}</h1></div>
-        ${['compras', 'agenda', 'despesas'].includes(tab) ? ambos() : avatar(espaco)}
+      <header class="topo"><div><small>${saudacao()}, ${esc(espaco)} ${emo('👋')}</small><h1>${tab === 'chat' ? 'Mensagens' : esc(abas.find(([k]) => k === tab)[1])}</h1></div>
+        <div class="topo-dir">
+          <button type="button" class="chat-btn ${tab === 'chat' ? 'on' : ''}" data-action="abrir-chat" aria-label="Mensagens">${emo('💬')}<span id="chat-badge" class="badge" ${n ? '' : 'hidden'}>${n}</span></button>
+          ${['compras', 'agenda', 'despesas', 'chat'].includes(tab) ? ambos() : avatar(espaco)}
+        </div>
       </header>
       <main>${conteudo()}</main>
-      <nav class="tabs">${abas.map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}" aria-label="${l}">${emo(EMO_ABA[k])}<span>${l}</span></button>`).join('')}</nav>`;
+      <nav class="tabs">${abas.slice(0, 3).map(botaoAba).join('')}<button type="button" class="mais ${maisAberto ? 'on' : ''}" data-action="mais" aria-label="Adicionar">+</button>${abas.slice(3).map(botaoAba).join('')}</nav>
+      ${maisAberto ? folhaMais() : ''}`;
+    if (textoChat) { const i = $('[data-form="chat"] [name=texto]'); if (i) i.value = textoChat; }
+    if (tab === 'chat') { const l = $('#chat-lista'); if (l) l.scrollTop = l.scrollHeight; marcarLido(); }
   }
 
   // ---------- Eventos ----------
@@ -1409,6 +1562,33 @@
     if (a === 'sub-ref') { subRef = b.dataset.v; return render(); }
     if (a === 'filtro-rubrica') { filtroRubrica = b.dataset.r; return render(); }
     if (a === 'sub-desp') { subDesp = b.dataset.v; return render(); }
+    if (a === 'abrir-chat') { tab = 'chat'; render(); lerChat().then((h) => { if (h) atualizarChat(); }); return; }
+    if (a === 'mais') { maisAberto = !maisAberto; return render(); }
+    if (a === 'fechar-mais') { maisAberto = false; return render(); }
+    if (a === 'mais-ir') {
+      const op = OPCOES_MAIS.find((x) => x[0] === b.dataset.o);
+      maisAberto = false;
+      if (!op) return render();
+      tab = op[3];
+      if (tab === 'despesas') subDesp = 'despesas';
+      if (tab === 'refeicoes') subRef = 'diario';
+      if (op[0] === 'treino' || op[0] === 'alimento') dataSel = hoje();
+      render();
+      setTimeout(() => {
+        const el = document.querySelector(op[4]);
+        if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus({ preventScroll: true }); }
+        else if (op[0] === 'treino') toast('O treino de hoje já está marcado.');
+      }, 60);
+      return;
+    }
+    if (a === 'ag-dia') { agDia = agDia === b.dataset.d ? '' : b.dataset.d; return render(); }
+    if (a === 'ag-mes') {
+      const d = new Date(agMes + '-01T12:00:00');
+      d.setMonth(d.getMonth() + Number(b.dataset.d));
+      agMes = d.toLocaleDateString('en-CA').slice(0, 7);
+      agDia = '';
+      return render();
+    }
     if (a === 'frequente') {
       const form = document.querySelector('[data-form="despesa"]');
       if (form) { form.descricao.value = b.dataset.d; const r = autoRubrica(b.dataset.d); if (r) form.categoria.value = r; delete form.categoria.dataset.manual; form.valor.focus(); }
@@ -1570,6 +1750,16 @@
       return toast('Evento guardado.');
     }
 
+    if (tipo === 'chat') {
+      const campo = form.querySelector('[name=texto]');
+      const texto = String(fd.get('texto') || '').trim();
+      if (!texto) return;
+      fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ de: espaco, texto }) })
+        .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); campo.value = ''; return atualizarChat(); })
+        .catch(() => toast('Sem ligação: a mensagem não foi enviada.'));
+      return;
+    }
+
     if (tipo === 'despesa') {
       const descricao = String(fd.get('descricao') || '').trim();
       const valor = num(fd.get('valor'));
@@ -1728,6 +1918,9 @@
     ligarDoc('agenda', { eventos: [] }, (d) => { agenda = d; });
     ligarDoc('despesas', { itens: [], acertos: [] }, (d) => { contas = d; });
     setInterval(atualizarTudo, 30000);
+    let voltas = 0;
+    setInterval(() => { if (!document.hidden && espaco && (tab === 'chat' || ++voltas % 6 === 0)) atualizarChat(); }, 5000);
+    setTimeout(atualizarChat, 1500);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizarTudo(); });
     document.addEventListener('click', onClick);
     document.addEventListener('change', onChange);

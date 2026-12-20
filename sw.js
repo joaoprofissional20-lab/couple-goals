@@ -2,7 +2,7 @@
 // Núcleo da app (index, app.js, app.css): rede primeiro, cópia guardada se não houver ligação.
 // Restantes ficheiros da própria app: mostra logo a cópia guardada e atualiza em segundo plano.
 // Pedidos a outras origens (Firebase, fontes): só usam a cópia guardada, nunca são novamente guardados.
-const CACHE = 'couple-goals-v26';
+const CACHE = 'couple-goals-v27';
 const ARQUIVOS = [
   './',
   './index.html',
@@ -16,6 +16,10 @@ const ARQUIVOS = [
   './img/avatar-joao.png',
   './img/avatar-daniela.png',
   './fonts/beth-ellen-latin-400-normal.woff2',
+  './fonts/fraunces-latin-300-normal.woff2',
+  './fonts/fraunces-latin-600-normal.woff2',
+  './fonts/fraunces-latin-700-normal.woff2',
+  './fonts/dm-serif-display-latin-400-normal.woff2',
 ];
 
 const SEM_LIGACAO = () => new Response('Sem ligação e sem cópia guardada.', {
