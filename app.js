@@ -1281,7 +1281,7 @@
     info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'),
     sair: svg('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>')
   };
-  const VERSAO = 'v33';
+  const VERSAO = 'v34';
   // Ecrãs de definições e para onde volta a seta
   const DEF_ECRAS = {
     definicoes: { titulo: 'Definições', volta: 'perfil' },
@@ -1765,7 +1765,7 @@
         </div>
       </header>`}
       <main>${conteudo()}</main>
-      <nav class="tabs">${abas.slice(0, 3).map(botaoAba).join('')}<button type="button" class="mais ${maisAberto ? 'on' : ''}" data-action="mais" aria-label="Adicionar">+</button>${abas.slice(3).map(botaoAba).join('')}</nav>
+      <nav class="tabs">${abas.map(botaoAba).join('')}<button type="button" class="mais ${maisAberto ? 'on' : ''}" data-action="mais" aria-label="Adicionar">+</button></nav>
       ${maisAberto ? folhaMais() : ''}`;
     if (textoChat) { const i = $('[data-form="chat"] [name=texto]'); if (i) i.value = textoChat; }
     if (tab === 'chat') { const l = $('#chat-lista'); if (l) l.scrollTop = l.scrollHeight; marcarLido(); }

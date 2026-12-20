@@ -482,3 +482,6 @@ input[type=file] { padding: 10px 14px; font-size: 14px; }
   .abertura svg.casa { width: 255px; height: 255px; top: calc(50% - 190px); }
   .abertura .frase { opacity: .9; }
 }
+
+/* Botão + no fim da barra, alinhado com os separadores */
+.tabs .mais { flex: 0 0 48px; width: 48px; height: 48px; margin: 0 2px 0 4px; font-size: 26px; box-shadow: none; }
